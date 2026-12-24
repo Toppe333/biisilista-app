@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Biisilista</title>
-<meta name="description" content="Kerää biisit porukalta piilossa ja arvo niille järjestys.">
+<meta name="description" content="Kerää biisit porukalta piilossa, sekoita ja julkaise yksi kerrallaan.">
 <meta name="theme-color" content="#dfe6ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Biisilista">
@@ -18,129 +18,192 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
 h1{font-size:30px;line-height:1.1;margin:0 0 4px;font-weight:800;letter-spacing:-.02em}
-h2{font-size:20px;margin:0 0 12px}
 p{margin:0 0 16px;color:var(--soft)}
 .paper{background:var(--paper);border-radius:4px;padding:28px 18px 18px;position:relative;margin:28px 0 16px}
 .paper::before{content:"";position:absolute;top:-10px;left:50%;width:96px;height:22px;margin-left:-48px;background:var(--tape);transform:rotate(-1.5deg)}
-ol{list-style:none;margin:0;padding:0}
-li{display:grid;grid-template-columns:34px 1fr;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
-li:first-child{border-top:0}
-li b{font-size:20px;font-variant-numeric:tabular-nums}
-li span{overflow-wrap:anywhere}
-label{display:block;font-weight:600;margin:0 0 12px}
-input,textarea{display:block;width:100%;margin-top:4px;padding:12px;font:inherit;font-weight:400;color:var(--ink);background:#fff;border:1px solid #7b8c97;border-radius:6px}
-fieldset{border:0;padding:0;margin:0 0 12px}
-legend{font-weight:800;padding:0;margin-bottom:8px}
+label{display:block;font-weight:600;margin:0 0 14px}
+input{display:block;width:100%;margin-top:4px;padding:12px;font:inherit;font-weight:400;color:var(--ink);background:#fff;border:1px solid #7b8c97;border-radius:6px}
 button{font:inherit;font-weight:700;min-height:48px;padding:10px 16px;border-radius:6px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 button.main{background:var(--ink);color:#fff;width:100%}
 button.text{border-color:transparent;text-decoration:underline;text-underline-offset:3px;padding:10px 4px}
-button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid #1f6fd1;outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .row>button{flex:1 1 140px}
-#msg{min-height:26px;font-weight:600;margin:12px 0 0;color:var(--ink)}
-#msg.err{color:var(--err)}
+.tag{display:inline-block;font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);margin-bottom:6px}
+.stepper{display:flex;align-items:center;justify-content:center;gap:24px;margin:8px 0 20px}
+.stepper button{width:64px;height:64px;font-size:30px;padding:0;border-radius:50%}
+.stepper output{font-size:56px;font-weight:800;min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.song{text-align:center;padding:12px 0 8px}
+.song .a{font-size:20px;color:var(--soft);font-weight:600;overflow-wrap:anywhere}
+.song .t{font-size:30px;line-height:1.15;font-weight:800;margin-top:4px;overflow-wrap:anywhere}
+.big{font-size:64px;font-weight:800;text-align:center;line-height:1;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+#msg{min-height:26px;font-weight:600;margin:12px 0 0;color:var(--err)}
 </style>
 </head>
 <body>
 <main>
-  <section id="listView">
+  <!-- 1. Pelaajien määrä -->
+  <section id="vSetup">
     <h1>Biisilista</h1>
-    <p id="listInfo"></p>
-    <div class="paper"><ol id="songs"></ol></div>
-    <button class="main" id="copy">Kopioi lista</button>
-    <div class="row"><button id="share">Jaa</button><button id="again">Sekoita uudelleen</button></div>
-    <div class="row"><button class="text" id="fresh">Aloita uusi lista</button></div>
-  </section>
-
-  <section id="addView" hidden>
-    <h1>Lisää biisit</h1>
-    <p id="count"></p>
-    <form class="paper" id="form" autocomplete="off">
-      <fieldset><legend>1. biisi</legend>
-        <label>Esittäjä<input name="a1" autocapitalize="words" autocomplete="off"></label>
-        <label>Kappale<input name="t1" autocomplete="off"></label></fieldset>
-      <fieldset><legend>2. biisi</legend>
-        <label>Esittäjä<input name="a2" autocapitalize="words" autocomplete="off"></label>
-        <label>Kappale<input name="t2" autocomplete="off"></label></fieldset>
-      <button class="main">Tallenna ja piilota</button>
-    </form>
-    <button class="main" id="reveal">Sekoita ja näytä lista</button>
-    <div class="row"><button class="text" id="undo">Poista viimeisin lisäys</button><button class="text" id="pasteOpen">Liitä valmis lista</button></div>
-    <div id="pasteBox" hidden>
-      <label>Yksi biisi per rivi: Esittäjä - Kappale<textarea id="paste" rows="6"></textarea></label>
-      <button id="pasteAdd">Lisää nämä biisit</button>
+    <p>Valitse pelaajien määrä. Jokainen lisää kaksi biisiä.</p>
+    <div class="paper">
+      <div class="stepper">
+        <button id="minus" aria-label="Vähemmän pelaajia">−</button>
+        <output id="players" aria-live="polite"></output>
+        <button id="plus" aria-label="Enemmän pelaajia">+</button>
+      </div>
+      <p id="setupInfo" style="text-align:center"></p>
+      <button class="main" id="start">Aloita</button>
     </div>
   </section>
+
+  <!-- 2. Biisin syöttö -->
+  <section id="vEntry" hidden>
+    <span class="tag" id="entryTag"></span>
+    <h1 id="entryTitle"></h1>
+    <p>Kukaan muu ei näe biisiäsi. Kirjoita yksi biisi kerrallaan.</p>
+    <form class="paper" id="form" autocomplete="off">
+      <label>Esittäjä<input name="a" autocapitalize="words" autocomplete="off"></label>
+      <label>Kappale<input name="t" autocomplete="off"></label>
+      <button class="main">OK</button>
+    </form>
+  </section>
+
+  <!-- 3. Varmistus -->
+  <section id="vConfirm" hidden>
+    <span class="tag" id="confirmTag"></span>
+    <h1>Onko tämä oikein?</h1>
+    <p>Vahvistamisen jälkeen biisiä ei voi enää muuttaa.</p>
+    <div class="paper song"><div class="a" id="cA"></div><div class="t" id="cT"></div></div>
+    <button class="main" id="confirm">Vahvista</button>
+    <div class="row"><button id="edit">Korjaa</button></div>
+  </section>
+
+  <!-- 4. Puhelin seuraavalle -->
+  <section id="vHand" hidden>
+    <h1>Biisit tallennettu</h1>
+    <p id="handInfo"></p>
+    <div class="paper"><div class="big" id="handNext"></div><p style="text-align:center;margin:0">seuraava pelaaja</p></div>
+    <button class="main" id="handGo">Olen pelaaja <span id="handNext2"></span></button>
+  </section>
+
+  <!-- 5. Kaikki lisätty -->
+  <section id="vDone" hidden>
+    <h1>Kaikki biisit lisätty</h1>
+    <p id="doneInfo"></p>
+    <button class="main" id="mix">Valmis</button>
+  </section>
+
+  <!-- 6. Sekoitus valmis -->
+  <section id="vMixed" hidden>
+    <h1>Sekoitus valmis</h1>
+    <p id="mixedInfo"></p>
+    <button class="main" id="publish">Biisien julkaisu</button>
+  </section>
+
+  <!-- 7. Julkaisu yksi kerrallaan -->
+  <section id="vReveal" hidden>
+    <span class="tag" id="revealTag"></span>
+    <div class="paper song"><div class="a" id="rA"></div><div class="t" id="rT"></div></div>
+    <button class="main" id="next">OK</button>
+  </section>
+
+  <!-- 8. Loppu -->
+  <section id="vEnd" hidden>
+    <h1>Kaikki biisit julkaistu</h1>
+    <p id="endInfo"></p>
+    <button class="main" id="newGame">Uusi peli</button>
+  </section>
+
   <div id="msg" role="status"></div>
+  <div class="row" id="abortRow" hidden><button class="text" id="abort">Keskeytä peli</button></div>
 </main>
 <script>
-const KEY='biisilista.v1';
-const START=["The Cranberries - Zombie","Poju - Esson baariin","Petri Laaksonen - Täällä Pohjantähden alla","Selena Gomez & The Scene - Love You Like A Love Song","Arppa - Hauki","Vesa-Matti Loiri - Naurava kulkuri","Nena - 99 Luftballons","Ed Sheeran - Bad Habits","Benny Törnroos - Rohkeus voittaa","Bryan Adams - Back To You (Classic Version)"];
+const KEY='biisilista.v2';
 const $=id=>document.getElementById(id);
-let s={shown:true,songs:START.map((text,i)=>({text,g:i}))};
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.songs))s=o}catch(e){}
+const MIN=2,MAX=20;
+// view: setup | entry | confirm | hand | done | mixed | reveal | end
+const fresh=()=>({view:'setup',players:4,songs:[],draft:null,pos:0});
+let s=fresh();
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.view)s=o}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
-const say=(t,err)=>{$('msg').textContent=t;$('msg').className=err?'err':''};
+const say=t=>{$('msg').textContent=t||''};
 const clean=t=>t.trim().replace(/\s+/g,' ');
-const nextG=()=>s.songs.reduce((m,x)=>Math.max(m,x.g),-1)+1;
+const total=()=>s.players*2;
+// Kuka syöttää seuraavaksi: pelaaja 1..N ja hänen biisinsä 1..2
+const who=()=>({p:Math.floor(s.songs.length/2)+1,n:s.songs.length%2+1});
 
 function rnd(n){const a=new Uint32Array(1),lim=Math.floor(2**32/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
-function shuffle(){
-  const before=s.songs.map(x=>x.text).join('\n');let a;
+function shuffle(list){
+  let a;
   for(let k=0;k<2000;k++){
-    a=s.songs.slice();
+    a=list.slice();
     for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}
-    // Saman henkilön biisit eivät jää peräkkäin, jos se on mahdollista
-    if(a.every((x,i)=>!i||x.g!==a[i-1].g)&&a.map(x=>x.text).join('\n')!==before)break;
+    // Saman pelaajan biisit eivät tule peräkkäin, jos se on mahdollista
+    if(a.every((x,i)=>!i||x.p!==a[i-1].p))break;
   }
-  s.songs=a;
+  return a;
 }
+
 function render(){
-  $('listView').hidden=!s.shown;$('addView').hidden=s.shown;
-  const n=s.songs.length;
-  if(s.shown){
-    $('listInfo').textContent=n+' biisiä arvotussa järjestyksessä';
-    $('songs').replaceChildren(...s.songs.map((x,i)=>{const li=document.createElement('li'),b=document.createElement('b'),t=document.createElement('span');b.textContent=i+1;t.textContent=x.text;li.append(b,t);return li}));
-  }else{
-    $('songs').replaceChildren();
-    $('count').textContent=n?`Tallessa ${n} ${n===1?'biisi':'biisiä'} piilossa. Anna puhelin seuraavalle.`:'Tallennetut biisit pysyvät piilossa, kunnes lista sekoitetaan.';
-    $('reveal').disabled=n<2;$('undo').disabled=!n;
+  for(const v of ['setup','entry','confirm','hand','done','mixed','reveal','end'])
+    $('v'+v[0].toUpperCase()+v.slice(1)).hidden=s.view!==v;
+  $('abortRow').hidden=s.view==='setup'||s.view==='end';
+  const w=who();
+  switch(s.view){
+    case 'setup':
+      $('players').textContent=s.players;
+      $('minus').disabled=s.players<=MIN;$('plus').disabled=s.players>=MAX;
+      $('setupInfo').textContent=`${total()} biisiä yhteensä`;break;
+    case 'entry':
+      $('entryTag').textContent=`Biisi ${s.songs.length+1} / ${total()}`;
+      $('entryTitle').textContent=`Pelaaja ${w.p}, biisi ${w.n}/2`;break;
+    case 'confirm':
+      $('confirmTag').textContent=`Pelaaja ${w.p}, biisi ${w.n}/2`;
+      $('cA').textContent=s.draft.a;$('cT').textContent=s.draft.t;break;
+    case 'hand':
+      $('handInfo').textContent=`Pelaajan ${w.p-1} biisit on piilotettu. Anna puhelin seuraavalle.`;
+      $('handNext').textContent=w.p;$('handNext2').textContent=w.p;break;
+    case 'done':
+      $('doneInfo').textContent=`${s.players} pelaajaa, ${total()} biisiä. Paina Valmis, niin biisit sekoitetaan.`;break;
+    case 'mixed':
+      $('mixedInfo').textContent=`${total()} biisiä on sekoitettu satunnaiseen järjestykseen.`;break;
+    case 'reveal':{
+      const x=s.songs[s.pos];
+      $('revealTag').textContent=`Biisi ${s.pos+1} / ${s.songs.length}`;
+      $('rA').textContent=x.a;$('rT').textContent=x.t;
+      $('next').textContent=s.pos+1<s.songs.length?'OK, seuraava':'OK, lopeta';break;}
+    case 'end':
+      $('endInfo').textContent=`${s.songs.length} biisiä julkaistu.`;break;
   }
 }
-const text=()=>s.songs.map(x=>x.text).join('\n');
-const done=()=>{save();render()};
+const go=view=>{s.view=view;save();say('');render();scrollTo(0,0);if(view==='entry')$('form').elements.a.focus()};
+
+$('minus').onclick=()=>{if(s.players>MIN)s.players--;save();render()};
+$('plus').onclick=()=>{if(s.players<MAX)s.players++;save();render()};
+$('start').onclick=()=>{s.songs=[];s.pos=0;s.draft=null;$('form').reset();go('entry')};
 
 $('form').onsubmit=e=>{
-  e.preventDefault();const f=e.target.elements,out=[];
-  for(const i of [1,2]){
-    const a=clean(f['a'+i].value),t=clean(f['t'+i].value);
-    if(!a&&!t)continue;
-    if(!a||!t){say(`${i}. biisistä puuttuu ${a?'kappale':'esittäjä'}.`,true);f[(a?'t':'a')+i].focus();return}
-    out.push(a+' - '+t);
-  }
-  if(!out.length){say('Kirjoita ainakin yksi biisi.',true);f.a1.focus();return}
-  const g=nextG();s.songs.push(...out.map(text=>({text,g})));
-  e.target.reset();document.activeElement.blur();done();say('Tallennettu ja piilotettu.');scrollTo(0,0);
+  e.preventDefault();const f=e.target.elements;
+  const a=clean(f.a.value),t=clean(f.t.value);
+  if(!a){say('Kirjoita esittäjä.');f.a.focus();return}
+  if(!t){say('Kirjoita kappale.');f.t.focus();return}
+  s.draft={a,t};document.activeElement.blur();go('confirm');
 };
-$('reveal').onclick=()=>{
-  if([...$('form').querySelectorAll('input')].some(i=>i.value.trim())){say('Lomakkeella on tallentamaton biisi. Tallenna se ensin.',true);return}
-  shuffle();s.shown=true;done();say('');scrollTo(0,0)};
-$('again').onclick=()=>{shuffle();done();say('Uusi järjestys arvottu.')};
-$('undo').onclick=()=>{if(!confirm('Poistetaanko viimeksi tallennetut biisit?'))return;const g=nextG()-1;s.songs=s.songs.filter(x=>x.g!==g);done();say('Viimeisin lisäys poistettu.')};
-$('fresh').onclick=()=>{if(!confirm('Nykyinen lista poistetaan. Aloitetaanko uusi?'))return;s={shown:false,songs:[]};done();say('');scrollTo(0,0)};
-$('pasteOpen').onclick=()=>{$('pasteBox').hidden=!$('pasteBox').hidden;if(!$('pasteBox').hidden)$('paste').focus()};
-$('pasteAdd').onclick=()=>{
-  const lines=$('paste').value.split('\n').map(l=>clean(l.replace(/\((hyvä|huono)\)\s*$/i,''))).filter(Boolean);
-  if(!lines.length){say('Liitä ensin lista kenttään.',true);return}
-  const bad=lines.findIndex(l=>!/\S\s[-–—]\s\S/.test(l));
-  if(bad>=0){say(`Biisi ${bad+1} ei ole muodossa Esittäjä - Kappale.`,true);return}
-  let g=nextG();s.songs.push(...lines.map(l=>({text:l.replace(/\s[–—]\s/,' - '),g:g++})));
-  $('paste').value='';$('pasteBox').hidden=true;done();say(`Lisätty: ${lines.length}.`);
+$('edit').onclick=()=>{const f=$('form').elements;f.a.value=s.draft.a;f.t.value=s.draft.t;s.draft=null;go('entry')};
+$('confirm').onclick=()=>{
+  s.songs.push({...s.draft,p:who().p});s.draft=null;$('form').reset();
+  if(s.songs.length>=total())go('done');
+  else if(s.songs.length%2===0)go('hand');
+  else go('entry');
 };
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());say('Lista kopioitu.')}catch(e){say('Kopiointi ei onnistunut. Valitse lista käsin.',true)}};
-$('share').hidden=!navigator.share;
-$('share').onclick=()=>navigator.share({title:'Biisilista',text:text()}).catch(()=>{});
+$('handGo').onclick=()=>go('entry');
+$('mix').onclick=()=>{s.songs=shuffle(s.songs);s.pos=0;go('mixed')};
+$('publish').onclick=()=>go('reveal');
+$('next').onclick=()=>{if(s.pos+1<s.songs.length){s.pos++;save();render();scrollTo(0,0)}else go('end')};
+$('newGame').onclick=()=>{const p=s.players;s=fresh();s.players=p;$('form').reset();go('setup')};
+$('abort').onclick=()=>{if(!confirm('Keskeytetäänkö peli? Kaikki biisit poistetaan.'))return;const p=s.players;s=fresh();s.players=p;$('form').reset();go('setup')};
+
 render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
