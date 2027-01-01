@@ -146,7 +146,7 @@ const codeTools = c => h('div', { class: 'row' },
 
 // ---------- näkymät ----------
 const VIEWS = ['vHome', 'vGuide', 'vCreate', 'vJoin', 'vGame'];
-function show(v) { VIEWS.forEach(x => { $(x).hidden = x !== v; }); scrollTo(0, 0); }
+function show(v) { VIEWS.forEach(x => { $(x).hidden = x !== v; }); document.documentElement.classList.toggle('fit', v === 'vGuide'); scrollTo(0, 0); }
 document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => show('vHome'));
 $('goCreate').onclick = () => { show('vCreate'); $('createForm').elements.name.focus(); };
 $('goJoin').onclick = () => { show('vJoin'); $('joinForm').elements.code.focus(); };
@@ -160,15 +160,16 @@ const MODES = {
 const modeOf = m => m.mode || 'hh';
 const nHyva = n => `${n} ${n === 1 ? 'hyvä' : 'hyvää'}`, nHuono = n => `${n} ${n === 1 ? 'huono' : 'huonoa'}`;
 const perOf = m => m.per || 2;
+const isFree = m => modeOf(m) === 'multi' && !!m.free;
 const goodOf = m => modeOf(m) === 'story' ? 0 : m.good ?? 1;
 const isStory = m => modeOf(m) === 'story';
 const modeLine = m => {
   const md = modeOf(m), per = perOf(m), good = goodOf(m);
-  if (md === 'multi') return `${MODES.multi.name} · ${per} ${per === 1 ? 'biisi' : 'biisiä'}, ${nHyva(good)}`;
+  if (md === 'multi') return `${MODES.multi.name} · ${per} ${per === 1 ? 'biisi' : 'biisiä'}, ${m.free ? 'vapaa valinta' : nHyva(good)}`;
   if (md === 'story') return `${MODES.story.name} · ${per} ${per === 1 ? 'biisi' : 'biisiä'}`;
   return MODES.hh.name;
 };
-const opt = { players: 4, mode: 'hh', per: { multi: 3, story: 2 }, good: 1 };
+const opt = { players: 4, mode: 'hh', per: { multi: 3, story: 2 }, good: 1, free: false };
 const LIM = {
   players: () => [MIN, MAX],
   per: () => [1, 5],
@@ -189,17 +190,20 @@ document.querySelectorAll('.step').forEach(el => {
     h('button', { type: 'button', 'aria-label': 'Enemmän', onclick: () => setOpt(k, optVal(k) + 1) }, '+'));
 });
 document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { opt.mode = b.dataset.mode; drawOpts(); });
+document.querySelectorAll('#freeSeg button').forEach(b => b.onclick = () => { opt.free = b.dataset.free === '1'; drawOpts(); });
 function drawOpts() {
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode === opt.mode)));
   $('rowPer').hidden = opt.mode === 'hh';
-  $('rowGood').hidden = opt.mode !== 'multi';
+  $('rowFree').hidden = opt.mode !== 'multi';
+  $('rowGood').hidden = opt.mode !== 'multi' || opt.free;
+  document.querySelectorAll('#freeSeg button').forEach(b => b.setAttribute('aria-checked', String((b.dataset.free === '1') === opt.free)));
   document.querySelectorAll('.step').forEach(el => {
     const k = el.dataset.k, v = optVal(k), [lo, hi] = LIM[k]();
     el.querySelector('output').textContent = v;
     const [minus, plus] = el.querySelectorAll('button'); minus.disabled = v <= lo; plus.disabled = v >= hi;
   });
   let info = MODES[opt.mode].info;
-  if (opt.mode === 'multi') { const n = opt.per.multi, gd = opt.good; info += ` Jokaisella ${n} ${n === 1 ? 'biisi' : 'biisiä'}: ${nHyva(gd)} ja ${nHuono(n - gd)}.`; }
+  if (opt.mode === 'multi') { const n = opt.per.multi, gd = opt.good; info += opt.free ? ` Jokaisella ${n} ${n === 1 ? 'biisi' : 'biisiä'}. Jokainen päättää itse, mitkä ovat hyviä ja mitkä huonoja.` : ` Jokaisella ${n} ${n === 1 ? 'biisi' : 'biisiä'}: ${nHyva(gd)} ja ${nHuono(n - gd)}.`; }
   $('modeInfo').textContent = info;
 }
 drawOpts();
@@ -215,7 +219,7 @@ $('createForm').onsubmit = e => {
     const now = Date.now();
     await a.set(`games/${code}`, {
       meta: { host: a.uid, max: opt.players, created: now, phase: 'lobby', mode: opt.mode,
-        per: opt.mode === 'hh' ? 2 : opt.per[opt.mode], ...(opt.mode === 'story' ? {} : { good: opt.mode === 'hh' ? 1 : opt.good }) },
+        per: opt.mode === 'hh' ? 2 : opt.per[opt.mode], ...(opt.mode === 'story' ? {} : opt.mode === 'multi' && opt.free ? { free: true } : { good: opt.mode === 'hh' ? 1 : opt.good }) },
       joined: 1,
       players: { [a.uid]: { name, joined: now } },
     });
@@ -268,7 +272,7 @@ const GUIDE = [
   ['review', 'Lukitse', 'Kun kaikki biisit on soitettu, tarkista arvaukset. Lukitse ne, kun olet valmis.'],
   ['score', 'Pisteet', 'Johtaja paljastaa biisit samassa järjestyksessä kuin ne soitettiin.', true],
   ['end', 'Voittaja', 'Eniten pisteitä kerännyt voittaa. Lopuksi näet, kenen kaikki biisit olivat.'],
-  ['multi', 'Monivalinta', 'Kuten Hyvät ja huonot, mutta biisejä on 1–5. Johtaja päättää, montako niistä on hyviä.'],
+  ['multi', 'Monivalinta', 'Kuten Hyvät ja huonot, mutta biisejä on 1–5. Johtaja päättää, montako niistä on hyviä. Tai jokainen valitsee vapaasti.'],
   ['story', 'Tarinapeli', 'Jokainen kirjoittaa biisilleen lyhyen vihjeen. Arvataan vain, kenen biisi on. Oikeasta arvauksesta saa 1 pisteen.'],
 ];
 let gi = 0, guideFrom = 'vHome';
@@ -438,15 +442,18 @@ function invite(d, joined) {
 }
 function songForm(d) {
   screen('form', () => {
-    const per = perOf(d.m), goodN = goodOf(d.m), story = d.story, badN = per - goodN;
+    const per = perOf(d.m), goodN = goodOf(d.m), story = d.story, badN = per - goodN, free = isFree(d.m);
     // Paikat: ensin hyvät, sitten huonot (tarinapelissä pelkät biisit)
-    const slots = Array.from({ length: per }, (_, i) => story ? { label: per > 1 ? `Biisi ${i + 1}` : 'Biisi', good: null, cls: 'story' }
+    const slots = Array.from({ length: per }, (_, i) => story || free ? { label: per > 1 ? `Biisi ${i + 1}` : 'Biisi', good: null, cls: story ? 'story' : 'free' }
       : i < goodN ? { label: `👍 Hyvä biisi${goodN > 1 ? ' ' + (i + 1) : ''}`, good: true, cls: 'good' }
       : { label: `👎 Huono biisi${badN > 1 ? ' ' + (i - goodN + 1) : ''}`, good: false, cls: 'bad' });
     const entry = (sl, i) => h('div', { class: 'entry ' + sl.cls }, h('div', { class: 'h' }, sl.label),
       h('div', { class: 'pair' },
         h('input', { name: 'a' + i, placeholder: 'Esittäjä', 'aria-label': `${sl.label}: esittäjä`, autocapitalize: 'words', autocomplete: 'off', maxlength: 150 }),
         h('input', { name: 't' + i, placeholder: 'Kappale', 'aria-label': `${sl.label}: kappale`, autocomplete: 'off', maxlength: 150 })),
+      free ? h('div', { class: 'gb' }, [true, false].map(g => h('button', { type: 'button', 'aria-pressed': 'false', onclick: e => {
+        sl.good = g; const box = e.currentTarget.closest('.entry'); box.classList.toggle('good', g); box.classList.toggle('bad', !g);
+        box.querySelectorAll('.gb button').forEach((b, k) => b.setAttribute('aria-pressed', String((k === 0) === g))); } }, g ? '👍 Hyvä' : '👎 Huono'))) : null,
       story ? h('input', { name: 'h' + i, class: 'hintIn', placeholder: 'Vihje (enintään 30 merkkiä)', 'aria-label': `${sl.label}: vihje`, autocomplete: 'off', maxlength: 30 }) : null);
     const f = h('form', { class: 'screen', autocomplete: 'off' },
       h('h1', {}, 'Sinun biisisi'), modeTag(d.m),
@@ -460,6 +467,7 @@ function songForm(d) {
         const sl = slots[i], a = clean(el['a' + i].value), t = clean(el['t' + i].value), hint = story ? clean(el['h' + i].value) : '';
         const miss = !a ? 'esittäjä' : !t ? 'kappale' : story && !hint ? 'vihje' : null;
         if (miss) { say(`${sl.label.replace(/^(👍|👎) /u, '')}: puuttuu ${miss}.`, true); el[(!a ? 'a' : !t ? 't' : 'h') + i].focus(); return; }
+        if (free && sl.good == null) { say(`${sl.label}: valitse hyvä vai huono.`, true); return; }
         songs.push(story ? { a, t, hint, owner: api.uid } : { a, t, good: sl.good, owner: api.uid });
       }
       const btn = e.submitter; document.activeElement.blur();

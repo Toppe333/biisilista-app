@@ -192,3 +192,20 @@ details.own .rows{border-radius:0 0 10px 10px;border-top:1px solid var(--line)}
 
 @media (prefers-reduced-motion:reduce){.vinyl,.spin{animation-duration:0s!important}.pop{animation:none}}
 .song .hintTxt{font-size:16px;line-height:1.3;font-weight:600;display:table;margin:10px auto 0}
+
+/* ohjesivu mahtuu ruutuun: ei scrollausta */
+html.fit,html.fit body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.fit main{height:100svh;min-height:0;overflow:hidden}
+html.fit #vGuide{min-height:0}
+html.fit .gd{min-height:0;display:flex;flex-direction:column;align-items:center}
+html.fit .phone{flex:1 1 auto;min-height:120px;height:auto;max-height:min(52svh,500px);width:auto}
+/* monivalinta: vapaa valinta */
+.seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:#eef3f6}
+.seg button{min-height:40px;padding:4px 10px;font-size:14px;border-radius:9px;border-color:transparent;background:transparent}
+.seg button[aria-checked="true"]{background:var(--ink);color:#fff}
+.entry.free{border-left-color:var(--line)}
+.gb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.gb button{min-height:44px;border-radius:10px;border-color:var(--line);background:#fff;font-size:16px}
+.gb button[aria-pressed="true"]:first-child{background:var(--goodBg);border-color:var(--ok)}
+.gb button[aria-pressed="true"]:last-child{background:var(--badBg);border-color:var(--err)}
+.entry.free.good{border-left-color:var(--ok)}.entry.free.bad{border-left-color:var(--err)}
