@@ -642,7 +642,7 @@ function score(d) {
   const rev = d.m.rev, sid = d.order[rev], s = d.S[sid], total = d.order.length, last = rev + 1 >= total;
   // Paljastus etenee vaiheittain: biisi → rumpujen pärinä → kenen biisi → hyvä/huono → arvaukset yksi kerrallaan → pisteet
   const others = d.ids.filter(u => u !== s.owner);
-  const T_WHO = 2.6, T_VERDICT = T_WHO + .7, T_GUESS = (d.story ? T_WHO : T_VERDICT) + .8, STEP = .5;
+  const T_WHO = 5.2, T_VERDICT = T_WHO + 1.4, T_GUESS = (d.story ? T_WHO : T_VERDICT) + .8, STEP = .5;
   const T_END = T_GUESS + others.length * STEP + .4;
   const at = t => `animation-delay:${t}s`;
   screen('score:' + rev, () => {
