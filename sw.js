@@ -1,6 +1,6 @@
 // Verkko ensin, välimuisti varalla: päivitykset näkyvät heti ja sovellus toimii ilman nettiä.
-const CACHE = 'biisilista-v2';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'biisilista-v3';
+const FILES = ['./', 'index.html', 'manual.html', 'peli.js', 'peli.css', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   // Poista vain tämän sovelluksen vanhat välimuistit (sama osoite on muillakin GitHub-sivuillasi)
