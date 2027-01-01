@@ -9,7 +9,10 @@
         "meta": {
           ".read": "auth != null",
           ".write": "auth != null && data.exists() && data.child('host').val() === auth.uid && newData.child('host').val() === auth.uid",
-          "max": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 20 && (!data.exists() || newData.val() === data.val())" }
+          "max": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 20 && (!data.exists() || newData.val() === data.val())" },
+          "mode": { ".validate": "(newData.val() === 'hh' || newData.val() === 'multi' || newData.val() === 'story') && (!data.exists() || newData.val() === data.val())" },
+          "per": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5 && (!data.exists() || newData.val() === data.val())" },
+          "good": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5 && (!data.exists() || newData.val() === data.val())" }
         },
         "joined": {
           ".read": "auth != null",
@@ -29,11 +32,12 @@
         },
         "songs": {
           "$sid": {
-            ".write": "auth != null && !data.exists() && ($sid === auth.uid + '_1' || $sid === auth.uid + '_2') && root.child('games').child($code).child('players').child(auth.uid).exists() && root.child('games').child($code).child('meta/phase').val() === 'lobby'",
-            ".validate": "newData.hasChildren(['a', 't', 'good', 'owner']) && newData.child('owner').val() === auth.uid",
+            ".write": "auth != null && !data.exists() && ($sid === auth.uid + '_1' || ($sid === auth.uid + '_2' && root.child('games').child($code).child('meta/per').val() >= 2) || ($sid === auth.uid + '_3' && root.child('games').child($code).child('meta/per').val() >= 3) || ($sid === auth.uid + '_4' && root.child('games').child($code).child('meta/per').val() >= 4) || ($sid === auth.uid + '_5' && root.child('games').child($code).child('meta/per').val() >= 5)) && root.child('games').child($code).child('players').child(auth.uid).exists() && root.child('games').child($code).child('meta/phase').val() === 'lobby'",
+            ".validate": "newData.hasChildren(['a', 't', 'owner']) && newData.child('owner').val() === auth.uid && ((root.child('games').child($code).child('meta/mode').val() === 'story' && newData.child('hint').exists() && !newData.child('good').exists()) || (root.child('games').child($code).child('meta/mode').val() !== 'story' && newData.child('good').exists() && !newData.child('hint').exists()))",
             "a": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 150" },
             "t": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 150" },
             "good": { ".validate": "newData.isBoolean()" },
+            "hint": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30" },
             "owner": { ".validate": "newData.isString()" },
             "$other": { ".validate": false }
           }

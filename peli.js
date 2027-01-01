@@ -1,10 +1,11 @@
 // Elämäni biisit – verkkopeli. Tila on Firebase Realtime Databasessa polussa games/<KOODI>.
 //
 // games/<KOODI>
-//   meta:    { host, max, created, phase, order[], cur, rev }   phase: lobby → play → review → score → end
+//   meta:    { host, max, mode, per, good, created, phase, order[], cur, rev }   phase: lobby → play → review → score → end
+//            mode: hh (1 hyvä + 1 huono) | multi (per biisiä, joista good hyviä) | story (per biisiä + vihje, arvataan vain kuka)
 //   joined:  liittyneiden määrä (säännöt estävät liittymisen, kun max täynnä)
 //   players: { <uid>: { name, joined, ready?, locked? } }
-//   songs:   { <uid>_1 (hyvä) / <uid>_2 (huono): { a, t, good, owner } }
+//   songs:   { <uid>_<1..per>: { a, t, good?, hint?, owner } }
 //   guesses: { <uid>: { <songId>: { p?, g?, d? } } }   p = arvattu pelaaja, g = peukku, d = "valmis"
 import { firebaseConfig } from './firebase-config.js';
 
@@ -133,14 +134,15 @@ async function guard(btn, fn, label) {
 
 // ---------- kutsu ----------
 const inviteLink = c => `${location.origin}${location.pathname}?koodi=${c}`;
-async function copyInvite(c) {
-  try { await navigator.clipboard.writeText(`Liity peliin Elämäni biisit: ${inviteLink(c)} (koodi ${c})`); say('Kutsu kopioitu leikepöydälle'); }
+async function copyText(t, done) {
+  try { await navigator.clipboard.writeText(t); say(done); }
   catch { say('Kopiointi ei onnistunut', true); }
 }
-const shareInvite = c => navigator.share({ title: 'Elämäni biisit', text: `Liity peliin Elämäni biisit! Koodi ${c}`, url: inviteLink(c) }).catch(() => {});
+const copyCode = c => copyText(c, 'Koodi kopioitu');
+const copyLink = c => copyText(inviteLink(c), 'Linkki kopioitu');
 const codeTools = c => h('div', { class: 'row' },
-  h('button', { class: 'ghost', onclick: () => copyInvite(c) }, 'Kopioi kutsu'),
-  navigator.share ? h('button', { class: 'ghost', onclick: () => shareInvite(c) }, 'Jaa…') : null);
+  h('button', { class: 'ghost', onclick: () => copyCode(c) }, 'Kopioi koodi'),
+  h('button', { class: 'ghost', onclick: () => copyLink(c) }, 'Kopioi linkki'));
 
 // ---------- näkymät ----------
 const VIEWS = ['vHome', 'vGuide', 'vCreate', 'vJoin', 'vGame'];
@@ -149,11 +151,58 @@ document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => show('vH
 $('goCreate').onclick = () => { show('vCreate'); $('createForm').elements.name.focus(); };
 $('goJoin').onclick = () => { show('vJoin'); $('joinForm').elements.code.focus(); };
 
-let maxP = 4;
-const drawMax = () => { $('players').textContent = maxP; $('minus').disabled = maxP <= MIN; $('plus').disabled = maxP >= MAX; };
-$('minus').onclick = () => { maxP = Math.max(MIN, maxP - 1); drawMax(); };
-$('plus').onclick = () => { maxP = Math.min(MAX, maxP + 1); drawMax(); };
-drawMax();
+// ---------- pelimuodot ----------
+const MODES = {
+  hh: { name: 'Hyvät ja huonot', info: 'Jokainen valitsee yhden hyvän ja yhden huonon biisin. Arvaa kenen biisi ja oliko se hyvä vai huono.' },
+  multi: { name: 'Monivalinta', info: 'Kuten Hyvät ja huonot, mutta biisejä on enemmän eikä kukaan tiedä, mitkä muiden biiseistä ovat hyviä.' },
+  story: { name: 'Tarinapeli', info: 'Jokainen valitsee biisejä ja kirjoittaa niille lyhyen vihjeen. Arvataan vain, kenen biisi on.' },
+};
+const modeOf = m => m.mode || 'hh';
+const nHyva = n => `${n} ${n === 1 ? 'hyvä' : 'hyvää'}`, nHuono = n => `${n} ${n === 1 ? 'huono' : 'huonoa'}`;
+const perOf = m => m.per || 2;
+const goodOf = m => modeOf(m) === 'story' ? 0 : m.good ?? 1;
+const isStory = m => modeOf(m) === 'story';
+const modeLine = m => {
+  const md = modeOf(m), per = perOf(m), good = goodOf(m);
+  if (md === 'multi') return `${MODES.multi.name} · ${per} ${per === 1 ? 'biisi' : 'biisiä'}, ${nHyva(good)}`;
+  if (md === 'story') return `${MODES.story.name} · ${per} ${per === 1 ? 'biisi' : 'biisiä'}`;
+  return MODES.hh.name;
+};
+const opt = { players: 4, mode: 'hh', per: { multi: 3, story: 2 }, good: 1 };
+const LIM = {
+  players: () => [MIN, MAX],
+  per: () => [1, 5],
+  good: () => [0, opt.per.multi],
+};
+const optVal = k => k === 'per' ? opt.per[opt.mode] : opt[k];
+function setOpt(k, v) {
+  const [lo, hi] = LIM[k](); v = Math.max(lo, Math.min(hi, v));
+  if (k === 'per') opt.per[opt.mode] = v; else opt[k] = v;
+  if (opt.good > opt.per.multi) opt.good = opt.per.multi;
+  drawOpts();
+}
+document.querySelectorAll('.step').forEach(el => {
+  const k = el.dataset.k;
+  el.append(
+    h('button', { type: 'button', 'aria-label': 'Vähemmän', onclick: () => setOpt(k, optVal(k) - 1) }, '−'),
+    h('output', { 'aria-live': 'polite' }),
+    h('button', { type: 'button', 'aria-label': 'Enemmän', onclick: () => setOpt(k, optVal(k) + 1) }, '+'));
+});
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { opt.mode = b.dataset.mode; drawOpts(); });
+function drawOpts() {
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode === opt.mode)));
+  $('rowPer').hidden = opt.mode === 'hh';
+  $('rowGood').hidden = opt.mode !== 'multi';
+  document.querySelectorAll('.step').forEach(el => {
+    const k = el.dataset.k, v = optVal(k), [lo, hi] = LIM[k]();
+    el.querySelector('output').textContent = v;
+    const [minus, plus] = el.querySelectorAll('button'); minus.disabled = v <= lo; plus.disabled = v >= hi;
+  });
+  let info = MODES[opt.mode].info;
+  if (opt.mode === 'multi') { const n = opt.per.multi, gd = opt.good; info += ` Jokaisella ${n} ${n === 1 ? 'biisi' : 'biisiä'}: ${nHyva(gd)} ja ${nHuono(n - gd)}.`; }
+  $('modeInfo').textContent = info;
+}
+drawOpts();
 
 $('createForm').onsubmit = e => {
   e.preventDefault();
@@ -165,7 +214,8 @@ $('createForm').onsubmit = e => {
     for (let i = 0; i < 10; i++) { code = newCode(); if (!(await a.get(`games/${code}/meta`))) break; }
     const now = Date.now();
     await a.set(`games/${code}`, {
-      meta: { host: a.uid, max: maxP, created: now, phase: 'lobby' },
+      meta: { host: a.uid, max: opt.players, created: now, phase: 'lobby', mode: opt.mode,
+        per: opt.mode === 'hh' ? 2 : opt.per[opt.mode], ...(opt.mode === 'story' ? {} : { good: opt.mode === 'hh' ? 1 : opt.good }) },
       joined: 1,
       players: { [a.uid]: { name, joined: now } },
     });
@@ -207,17 +257,19 @@ $('joinForm').onsubmit = e => {
 // ---------- ohjeet ----------
 const GUIDE = [
   ['home', 'Aloitus', 'Yksi pelaaja luo pelin. Muut liittyvät omilla puhelimillaan.'],
-  ['create', 'Luo peli', 'Anna nimesi ja valitse pelaajien määrä. Pelin luojasta tulee pelin johtaja.'],
-  ['invite', 'Kutsu pelaajat', 'Lähetä kutsu tai näytä koodi. Kun kaikki ovat liittyneet, peliin ei pääse enää.'],
-  ['join', 'Liity peliin', 'Avaa kutsulinkki tai kirjoita koodi ja nimesi.'],
-  ['songs', 'Hyvä ja huono biisi', 'Kirjoita yksi hyvä ja yksi huono biisi. Muut eivät näe niitä, eikä niitä voi muuttaa jälkeenpäin.'],
-  ['wait', 'Odotetaan muita', 'Kun kaikki ovat valmiina, johtaja käynnistää pelin ja biisit sekoitetaan.'],
-  ['guess', 'Kenen biisi?', 'Biisi soi. Valitse kenen biisi se on ja napauta peukkua: hyvä 👍 vai huono 👎. Paina Valmis.'],
+  ['create', 'Luo peli', 'Valitse pelimuoto ja pelaajien määrä. Pelin luojasta tulee pelin johtaja.'],
+  ['invite', 'Kutsu pelaajat', 'Kopioi koodi tai linkki ja lähetä se muille. Kun kaikki ovat liittyneet, peliin ei pääse enää.'],
+  ['join', 'Liity peliin', 'Avaa linkki tai liitä koodi. Kirjoita nimesi.'],
+  ['songs', 'Biisit', 'Kirjoita biisisi. Hyvät ja huonot -pelissä yksi hyvä ja yksi huono. Muut eivät näe niitä, eikä niitä voi muuttaa jälkeenpäin.'],
+  ['wait', 'Odotetaan muita', 'Kun kaikki ovat valmiina, johtaja käynnistää pelin. Biisit sekoitetaan.'],
+  ['guess', 'Kenen biisi?', 'Biisi soi. Valitse kenen biisi se on. Napauta peukkua: hyvä 👍 vai huono 👎. Paina Valmis.'],
   ['gwait', 'Seuraava biisi', 'Kun kaikki ovat arvanneet, johtaja siirtyy seuraavaan biisiin. Arvausta voi vielä muuttaa.'],
   ['own', 'Omat arvaukset', 'Aiempia arvauksia voi muuttaa avaamalla listan biisin alta.'],
-  ['review', 'Lukitse', 'Kun kaikki biisit on soitettu, tarkista arvaukset ja lukitse ne.'],
+  ['review', 'Lukitse', 'Kun kaikki biisit on soitettu, tarkista arvaukset. Lukitse ne, kun olet valmis.'],
   ['score', 'Pisteet', 'Johtaja paljastaa biisit samassa järjestyksessä kuin ne soitettiin.', true],
   ['end', 'Voittaja', 'Eniten pisteitä kerännyt voittaa. Lopuksi näet, kenen kaikki biisit olivat.'],
+  ['multi', 'Monivalinta', 'Kuten Hyvät ja huonot, mutta biisejä on 1–5. Johtaja päättää, montako niistä on hyviä.'],
+  ['story', 'Tarinapeli', 'Jokainen kirjoittaa biisilleen lyhyen vihjeen. Arvataan vain, kenen biisi on. Oikeasta arvauksesta saa 1 pisteen.'],
 ];
 let gi = 0, guideFrom = 'vHome';
 function drawGuide() {
@@ -225,7 +277,8 @@ function drawGuide() {
   $('gdImg').src = `ohjeet/${img}.jpg`;
   $('gdImg').alt = `Kuva pelistä: ${title}`;
   $('gdTitle').textContent = title;
-  $('gdText').replaceChildren(h('p', {}, text), ...(pts ? [h('div', { class: 'gdPts' },
+  const lines = text.match(/[^.!?]+[.!?]+/g) || [text]; // jokainen lause omalle rivilleen
+  $('gdText').replaceChildren(...lines.map(l => h('p', {}, l.trim())), ...(pts ? [h('div', { class: 'gdPts' },
     h('b', {}, '5 p'), 'henkilö ja peukku oikein', h('b', {}, '3 p'), 'vain henkilö oikein', h('b', {}, '1 p'), 'vain peukku oikein')] : []));
   $('gdStep').textContent = `${gi + 1} / ${GUIDE.length}`;
   $('gdDots').replaceChildren(...GUIDE.map((_, i) => h('i', { class: i === gi ? 'on' : '' })));
@@ -297,30 +350,34 @@ function info() {
   const me = api.uid, m = g.meta, P = g.players || {}, S = g.songs || {}, G = g.guesses || {};
   const ids = Object.keys(P).sort((a, b) => P[a].joined - P[b].joined);
   return {
-    me, m, P, S, G, ids, order: m.order || [], host: m.host === me, N: m.max,
+    me, m, P, S, G, ids, order: m.order || [], host: m.host === me, N: m.max, story: isStory(m),
     others: ids.filter(u => u !== me),
     name: u => P[u]?.name ?? '?',
     color: u => COLORS[Math.max(0, ids.indexOf(u)) % COLORS.length],
     guess: (u, sid) => (G[u] || {})[sid],
   };
 }
-function points(gs, song) {
+function points(gs, song, story) {
   if (!gs) return 0;
-  const p = gs.p === song.owner, t = gs.g === song.good;
+  const p = gs.p === song.owner;
+  if (story) return p ? 1 : 0; // tarinapeli: 1 p oikeasta henkilöstä
+  const t = gs.g === song.good;
   return p && t ? 5 : p ? 3 : t ? 1 : 0;
 }
 function totals(d, upto) {
   const t = Object.fromEntries(d.ids.map(u => [u, 0]));
   for (let i = 0; i <= upto; i++) {
     const sid = d.order[i], song = d.S[sid];
-    for (const u of d.ids) if (u !== song.owner) t[u] += points(d.guess(u, sid), song);
+    for (const u of d.ids) if (u !== song.owner) t[u] += points(d.guess(u, sid), song, d.story);
   }
   return d.ids.map(u => ({ u, p: t[u] })).sort((a, b) => b.p - a.p);
 }
 const setGuess = (sid, patch) => api.update(`games/${code}/guesses/${api.uid}/${sid}`, patch).catch(fail);
 
 // Yhteiset palikat
-const songEl = s => h('div', { class: 'song' }, h('div', {}, s.a), h('div', {}, s.t));
+const songEl = (s, withHint) => h('div', { class: 'song' }, h('div', {}, s.a), h('div', {}, s.t),
+  withHint && s.hint ? h('div', { class: 'hintTxt' }, `💬 ${s.hint}`) : null);
+const modeTag = m => h('div', { class: 'center' }, h('span', { class: 'modeTag' }, modeLine(m)));
 const avatars = (d, on, slots = d.ids.length) => h('div', { class: 'avatars' },
   d.ids.map(u => h('div', { class: 'av' + (on(u) ? ' on' : ''), style: `--c:${d.color(u)}` },
     h('i', {}, d.name(u).slice(0, 1).toUpperCase()), h('span', {}, u === d.me ? 'Sinä' : d.name(u)))),
@@ -333,11 +390,11 @@ function thumbBtn(gv, onclick, big, disabled) {
 }
 function guessRow(d, sid, locked) {
   const s = d.S[sid], gs = d.guess(d.me, sid) || {};
-  return h('div', { class: 'gr' },
+  return h('div', { class: 'gr' + (d.story ? ' story' : '') },
     h('div', { class: 's' }, h('b', {}, `${d.order.indexOf(sid) + 1}.`), `${s.a} – ${s.t}`),
     h('button', { class: 'chip' + (gs.p ? '' : ' empty'), disabled: locked,
       onclick: async () => { const u = await pickPlayer(d, gs.p); if (u) setGuess(sid, { p: u }); } }, gs.p ? d.name(gs.p) : 'Kuka?'),
-    thumbBtn(gs.g, () => setGuess(sid, { g: nextThumb(gs.g) }), false, locked));
+    d.story ? null : thumbBtn(gs.g, () => setGuess(sid, { g: nextThumb(gs.g) }), false, locked));
 }
 const rows = (d, sids, locked) => h('div', { class: 'rows' }, sids.map(sid => guessRow(d, sid, locked)));
 function ownList(d, sids) {
@@ -371,8 +428,8 @@ function lobby(d) {
 }
 function invite(d, joined) {
   screen('invite', () => [
-    h('h1', {}, 'Kutsu pelaajat'),
-    h('div', { class: 'card center', style: 'margin-top:12px' }, h('span', { class: 'tag' }, 'Pelikoodi'), h('div', { class: 'code' }, code), codeTools(code)),
+    h('h1', {}, 'Kutsu pelaajat'), modeTag(d.m),
+    h('div', { class: 'card center', style: 'margin-top:4px' }, h('span', { class: 'tag' }, 'Pelikoodi'), h('div', { class: 'code' }, code), codeTools(code)),
     h('div', { class: 'stage' }, slot('n'), slot('av')),
     h('button', { class: 'main go', onclick: () => { formOpen = true; draw(); } }, 'Kirjoita biisisi →'),
   ]);
@@ -381,54 +438,71 @@ function invite(d, joined) {
 }
 function songForm(d) {
   screen('form', () => {
-    const entry = (i, label, cls) => h('div', { class: 'entry ' + cls }, h('div', { class: 'h' }, label),
-      h('input', { name: 'a' + i, placeholder: 'Esittäjä', 'aria-label': `${label}: esittäjä`, autocapitalize: 'words', autocomplete: 'off', maxlength: 150 }),
-      h('input', { name: 't' + i, placeholder: 'Kappale', 'aria-label': `${label}: kappale`, autocomplete: 'off', maxlength: 150 }));
+    const per = perOf(d.m), goodN = goodOf(d.m), story = d.story, badN = per - goodN;
+    // Paikat: ensin hyvät, sitten huonot (tarinapelissä pelkät biisit)
+    const slots = Array.from({ length: per }, (_, i) => story ? { label: per > 1 ? `Biisi ${i + 1}` : 'Biisi', good: null, cls: 'story' }
+      : i < goodN ? { label: `👍 Hyvä biisi${goodN > 1 ? ' ' + (i + 1) : ''}`, good: true, cls: 'good' }
+      : { label: `👎 Huono biisi${badN > 1 ? ' ' + (i - goodN + 1) : ''}`, good: false, cls: 'bad' });
+    const entry = (sl, i) => h('div', { class: 'entry ' + sl.cls }, h('div', { class: 'h' }, sl.label),
+      h('div', { class: 'pair' },
+        h('input', { name: 'a' + i, placeholder: 'Esittäjä', 'aria-label': `${sl.label}: esittäjä`, autocapitalize: 'words', autocomplete: 'off', maxlength: 150 }),
+        h('input', { name: 't' + i, placeholder: 'Kappale', 'aria-label': `${sl.label}: kappale`, autocomplete: 'off', maxlength: 150 })),
+      story ? h('input', { name: 'h' + i, class: 'hintIn', placeholder: 'Vihje (enintään 30 merkkiä)', 'aria-label': `${sl.label}: vihje`, autocomplete: 'off', maxlength: 30 }) : null);
     const f = h('form', { class: 'screen', autocomplete: 'off' },
-      d.host ? h('div', { class: 'bar' }, h('button', { type: 'button', class: 'text', onclick: () => { formOpen = false; draw(); } }, '← Pelikoodi')) : null,
-      h('h1', {}, 'Sinun biisisi'),
+      h('h1', {}, 'Sinun biisisi'), modeTag(d.m),
       h('p', {}, 'Muut eivät näe näitä. Tallennuksen jälkeen niitä ei voi muuttaa.'),
-      entry(0, '👍 Hyvä biisi', 'good'), entry(1, '👎 Huono biisi', 'bad'),
+      slots.map(entry),
       h('button', { class: 'main go push' }, 'Tallenna biisit'));
     f.onsubmit = async e => {
       e.preventDefault();
       const el = f.elements, songs = [];
-      for (const i of [0, 1]) {
-        const a = clean(el['a' + i].value), t = clean(el['t' + i].value);
-        if (!a || !t) { say(`${i ? 'Huonosta' : 'Hyvästä'} biisistä puuttuu ${a ? 'kappale' : 'esittäjä'}.`, true); el[(a ? 't' : 'a') + i].focus(); return; }
-        songs.push({ a, t, good: i === 0, owner: api.uid });
+      for (let i = 0; i < per; i++) {
+        const sl = slots[i], a = clean(el['a' + i].value), t = clean(el['t' + i].value), hint = story ? clean(el['h' + i].value) : '';
+        const miss = !a ? 'esittäjä' : !t ? 'kappale' : story && !hint ? 'vihje' : null;
+        if (miss) { say(`${sl.label.replace(/^(👍|👎) /u, '')}: puuttuu ${miss}.`, true); el[(!a ? 'a' : !t ? 't' : 'h') + i].focus(); return; }
+        songs.push(story ? { a, t, hint, owner: api.uid } : { a, t, good: sl.good, owner: api.uid });
       }
       const btn = e.submitter; document.activeElement.blur();
       const ok = await ask({ title: 'Tallennetaanko biisit?', text: 'Niitä ei voi muuttaa jälkeenpäin.', ok: 'Tallenna',
-        extra: h('div', { class: 'preview' }, songs.map(s => h('div', {}, `${thumb(s.good)} ${s.a} – ${s.t}`))) });
+        extra: h('div', { class: 'preview' }, songs.map(s => h('div', {}, `${story ? '🎵' : thumb(s.good)} ${s.a} – ${s.t}`, story ? h('small', { style: 'display:block;color:var(--soft)' }, `💬 ${s.hint}`) : null))) });
       if (!ok) return;
-      guard(btn, async () => {
-        await api.update(`games/${code}`, { [`songs/${api.uid}_1`]: songs[0], [`songs/${api.uid}_2`]: songs[1], [`players/${api.uid}/ready`]: true });
-        formOpen = false;
-      }, 'Tallennetaan…');
+      const upd = { [`players/${api.uid}/ready`]: true };
+      songs.forEach((s, i) => { upd[`songs/${api.uid}_${i + 1}`] = s; });
+      guard(btn, async () => { await api.update(`games/${code}`, upd); formOpen = false; }, 'Tallennetaan…');
     };
     return f;
   });
 }
 function waitStart(d, joined, full, ready, allReady) {
-  screen('waitStart', () => [h('div', { class: 'stage' }, h('div', { class: 'vinyl' }), slot('n'), slot('av'), slot('hint')), slot('host')]);
+  screen('waitStart', () => [modeTag(d.m), h('div', { class: 'stage' }, h('div', { class: 'vinyl' }), slot('n'), slot('av'), slot('hint')), slot('host')]);
   part('n', ready, first => bigCount(ready, d.N, 'valmiina', first));
   part('av', d.ids.map(u => [d.name(u), !!d.P[u].ready]), () => avatars(d, u => d.P[u].ready, d.N));
   part('hint', [full, joined, allReady], () => !full
     ? [h('div', { class: 'hint' }, `Odotetaan vielä ${d.N - joined} pelaajaa liittymään`),
-       d.host ? h('div', { class: 'codeMini' }, 'Koodi', h('b', {}, code), h('button', { onclick: () => copyInvite(code) }, 'Kopioi kutsu')) : null]
+       d.host ? h('div', { class: 'codeMini' }, 'Koodi', h('b', {}, code), h('button', { onclick: () => copyCode(code) }, 'Kopioi')) : null]
     : h('div', { class: 'hint' }, allReady ? (d.host ? 'Kaikki ovat valmiina!' : 'Kaikki ovat valmiina! Johtaja käynnistää pelin.') : 'Muut kirjoittavat biisejään…'));
   part('host', [d.host && allReady], () => d.host && allReady
     ? hostBtn('Käynnistä peli ▶', () => setMeta({ phase: 'play', order: shuffle(Object.keys(d.S), d.S), cur: 0 }), 'Sekoitetaan…') : null);
 }
+function mix(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// Satunnainen järjestys, jossa saman pelaajan biisit eivät tule peräkkäin (jos mahdollista)
 function shuffle(sids, S) {
-  let a;
-  for (let k = 0; k < 2000; k++) {
-    a = sids.slice();
-    for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-    if (a.every((x, i) => !i || S[x].owner !== S[a[i - 1]].owner)) break; // saman pelaajan biisit eivät peräkkäin
+  for (let k = 0; k < 500; k++) {
+    const left = {};
+    for (const sid of mix(sids)) (left[S[sid].owner] ??= []).push(sid);
+    const out = []; let last = null, ok = true;
+    while (out.length < sids.length) {
+      const rest = sids.length - out.length;
+      let cand = Object.keys(left).filter(o => left[o].length && o !== last);
+      if (!cand.length) { ok = false; break; }
+      const must = cand.filter(o => left[o].length * 2 > rest); // pakko valita, muuten loppu ei onnistu
+      if (must.length) cand = must;
+      const w = cand.flatMap(o => Array(left[o].length).fill(o)), o = w[rnd(w.length)];
+      out.push(left[o].pop()); last = o;
+    }
+    if (ok) return out;
   }
-  return a;
+  return mix(sids);
 }
 
 // ---------- 2. Arvaaminen ----------
@@ -441,12 +515,13 @@ function play(d) {
   if (!mg.d) {
     screen('guess:' + cur, () => [
       h('span', { class: 'tag center' }, `Biisi ${cur + 1} / ${total}`),
-      h('div', { class: 'card' }, songEl(s), h('div', { class: 'q' }, 'Kenen biisi?'), slot('chips'), h('div', { class: 'q' }, 'Hyvä vai huono?'), slot('thumb')),
+      h('div', { class: 'card' }, songEl(s, true), h('div', { class: 'q' }, 'Kenen biisi?'), slot('chips'), d.story ? null : [h('div', { class: 'q' }, 'Hyvä vai huono?'), slot('thumb')]),
       slot('go'), slot('own')]);
     part('chips', mg.p || '', () => h('div', { class: 'chips' }, d.others.map(u =>
       h('button', { class: 'chip' + (mg.p === u ? ' sel' : ''), 'aria-pressed': String(mg.p === u), onclick: () => setGuess(sid, { p: u }) }, d.name(u)))));
-    part('thumb', mg.g ?? null, () => thumbBtn(mg.g, () => setGuess(sid, { g: nextThumb(mg.g) }), true));
-    part('go', [!!mg.p, mg.g ?? null], () => h('button', { class: 'main go', disabled: !(mg.p && mg.g != null), onclick: () => setGuess(sid, { d: true }) }, 'Valmis →'));
+    if (!d.story) part('thumb', mg.g ?? null, () => thumbBtn(mg.g, () => setGuess(sid, { g: nextThumb(mg.g) }), true));
+    const can = mg.p && (d.story || mg.g != null);
+    part('go', [!!can], () => h('button', { class: 'main go', disabled: !can, onclick: () => setGuess(sid, { d: true }) }, 'Valmis →'));
     ownPart();
     return;
   }
@@ -457,7 +532,7 @@ function play(d) {
     h('button', { class: 'ghost', style: 'margin-top:10px', onclick: () => setGuess(sid, { d: null }) }, '← Muuta arvausta'),
     slot('own')]);
   part('n', done, first => bigCount(done, d.N, 'arvannut', first));
-  part('mine', [mg.p, mg.g], () => h('div', { class: 'hint' }, `Arvauksesi: ${d.name(mg.p)} ${thumb(mg.g)}`));
+  part('mine', [mg.p, mg.g], () => h('div', { class: 'hint' }, `Arvauksesi: ${d.name(mg.p)}${d.story ? '' : ' ' + thumb(mg.g)}`));
   part('hint', [all, d.host], () => h('div', { class: 'hint' }, !all ? 'Odotetaan muiden arvauksia…' : d.host ? 'Kaikki ovat arvanneet!' : 'Kaikki ovat arvanneet! Odotetaan johtajaa.'));
   const last = cur + 1 >= total;
   part('host', [d.host && all, cur], () => d.host && all
@@ -475,7 +550,7 @@ function review(d) {
       slot('rows'),
       h('button', { class: 'main go', onclick: async e => {
         const btn = e.currentTarget, dd = info();
-        const miss = dd.order.filter(sid => { const x = dd.guess(dd.me, sid); return !x?.p || x.g == null; }).length;
+        const miss = dd.order.filter(sid => { const x = dd.guess(dd.me, sid); return !x?.p || (!dd.story && x.g == null); }).length;
         const ok = await ask({ title: 'Lukitaanko arvaukset?', ok: 'Lukitse',
           text: (miss ? `${miss} biisiltä puuttuu arvaus. ` : '') + 'Lukitsemisen jälkeen niitä ei voi muuttaa.' });
         if (ok) guard(btn, () => api.update(`games/${code}/players/${api.uid}`, { locked: true }), 'Lukitaan…');
@@ -498,12 +573,13 @@ function score(d) {
     totalsBox(d, totals(d, rev), 'Yhteispisteet'),
     h('div', { class: 'card' }, h('span', { class: 'tag center' }, `Paljastus ${rev + 1} / ${total}`), songEl(s),
       h('div', { class: 'owner' }, h('small', {}, 'Biisin valitsi'),
-        h('div', { class: 'who' }, d.name(s.owner), h('span', { class: 'verdict' }, s.good ? '👍 Hyvä' : '👎 Huono')))),
+        h('div', { class: 'who' }, d.name(s.owner), d.story ? null : h('span', { class: 'verdict' }, s.good ? '👍 Hyvä' : '👎 Huono')),
+        d.story && s.hint ? h('div', { class: 'hintTxt' }, `💬 ${s.hint}`) : null)),
     h('div', { class: 'card guesses' }, h('span', { class: 'tag' }, 'Muiden arvaukset'),
       d.ids.filter(u => u !== s.owner).map(u => {
-        const gs = d.guess(u, sid), p = points(gs, s);
+        const gs = d.guess(u, sid), p = points(gs, s, d.story);
         return h('div', { class: 'gg' }, h('span', { class: 'n' }, d.name(u)),
-          h('span', { class: 'r' }, gs?.p ? d.name(gs.p) : '–', ' ', thumb(gs?.g)),
+          h('span', { class: 'r' }, gs?.p ? d.name(gs.p) : '–', d.story ? '' : ' ' + thumb(gs?.g)),
           h('span', { class: 'pt p' + p }, `${p} p`));
       })),
     slot('host')]);
@@ -520,10 +596,10 @@ function end(d) {
         h('span', { class: 'tag' }, winners.length > 1 ? 'Voittajat' : 'Voittaja'),
         h('div', { class: 'win' }, '🏆 ', winners.map(r => d.name(r.u)).join(' & ')),
         h('p', { style: 'margin:0' }, `${top} pistettä`)),
-      totalsBox(d, t, 'Lopputulos'),
+      totalsBox(d, t, 'Lopputulos'), modeTag(d.m),
       h('div', { class: 'card allSongs' }, h('span', { class: 'tag' }, 'Kaikki biisit'),
         d.order.map((sid, i) => { const s = d.S[sid]; return h('div', { class: 'as' },
-          h('span', { class: 's' }, `${i + 1}. ${s.a} – ${s.t}`), h('span', { class: 'o' }, `${d.name(s.owner)} ${thumb(s.good)}`)); })),
+          h('span', { class: 's' }, `${i + 1}. ${s.a} – ${s.t}`), h('span', { class: 'o' }, `${d.name(s.owner)}${d.story ? '' : ' ' + thumb(s.good)}`)); })),
       h('button', { class: 'ghost push', onclick: confirmLeave }, 'Poistu pelistä'),
     ];
   });

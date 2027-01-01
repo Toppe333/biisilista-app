@@ -45,15 +45,19 @@
   <section id="vCreate" class="screen" hidden>
     <div class="bar"><button class="text" data-home>← Etusivu</button></div>
     <h1>Luo peli</h1>
-    <form class="paper grow" id="createForm" autocomplete="off">
+    <form class="paper grow col" id="createForm" autocomplete="off">
       <label>Nimesi<input name="name" maxlength="24" autocapitalize="words" required></label>
-      <div class="lbl">Pelaajien määrä (sinä mukaan lukien)</div>
-      <div class="stepper">
-        <button type="button" id="minus" aria-label="Vähemmän pelaajia">−</button>
-        <output id="players" aria-live="polite">4</output>
-        <button type="button" id="plus" aria-label="Enemmän pelaajia">+</button>
+      <div class="lbl">Pelimuoto</div>
+      <div class="modes" id="modes" role="radiogroup" aria-label="Pelimuoto">
+        <button type="button" role="radio" data-mode="hh">Hyvät ja huonot</button>
+        <button type="button" role="radio" data-mode="multi">Monivalinta</button>
+        <button type="button" role="radio" data-mode="story">Tarinapeli</button>
       </div>
-      <button class="main">Luo peli</button>
+      <p class="modeInfo" id="modeInfo"></p>
+      <div class="set"><span>Pelaajia <small>(sinä mukaan lukien)</small></span><div class="step" data-k="players"></div></div>
+      <div class="set" id="rowPer"><span>Biisejä per pelaaja</span><div class="step" data-k="per"></div></div>
+      <div class="set" id="rowGood"><span>Joista hyviä</span><div class="step" data-k="good"></div></div>
+      <button class="main push">Luo peli</button>
     </form>
   </section>
 
