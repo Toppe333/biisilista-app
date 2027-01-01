@@ -42,9 +42,10 @@
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && root.child('games').child($code).child('players').child($uid).exists() && !root.child('games').child($code).child('players').child($uid).child('locked').exists() && (root.child('games').child($code).child('meta/phase').val() === 'play' || root.child('games').child($code).child('meta/phase').val() === 'review')",
             "$sid": {
-              ".validate": "newData.hasChildren(['g']) && root.child('games').child($code).child('songs').child($sid).exists()",
+              ".validate": "root.child('games').child($code).child('songs').child($sid).exists()",
               "p": { ".validate": "newData.isString() && newData.val() !== $uid && root.child('games').child($code).child('players').child(newData.val()).exists()" },
               "g": { ".validate": "newData.isBoolean()" },
+              "d": { ".validate": "newData.val() === true" },
               "$other": { ".validate": false }
             }
           }

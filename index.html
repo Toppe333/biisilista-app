@@ -2,12 +2,12 @@
 <html lang="fi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Biisilista</title>
-<meta name="description" content="Biisivisa porukalle: kenen biisi, hyvä vai huono?">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Elämäni biisit</title>
+<meta name="description" content="Elämäni biisit – hyvät ja huonot. Biisivisa porukalle omilla puhelimilla.">
 <meta name="theme-color" content="#dfe6ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Biisilista">
+<meta name="apple-mobile-web-app-title" content="Elämäni biisit">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,20 +16,22 @@
 <body>
 <main>
   <!-- Etusivu -->
-  <section id="vHome">
-    <h1 class="center">Biisilista</h1>
-    <p class="center">Kenen biisi? Hyvä vai huono?</p>
+  <section id="vHome" class="screen home">
+    <header class="brandBig">
+      <h1>Elämäni biisit</h1>
+      <div class="sub">Hyvät <span aria-hidden="true">👍</span> ja huonot <span aria-hidden="true">👎</span></div>
+    </header>
     <div class="homeBtns">
       <button class="main huge" id="goCreate">Luo peli</button>
       <button class="main huge" id="goJoin">Liity peliin</button>
+      <button class="ghost" id="goGuide">Miten peli toimii?</button>
     </div>
-    <button class="guideBtn" id="goGuide">Miten peli toimii?</button>
-    <div class="center"><a class="minor" href="manual.html">Manuaalinen peli</a></div>
+    <a class="minor" href="manual.html">Manuaalinen peli</a>
   </section>
 
   <!-- Ohjeet -->
-  <section id="vGuide" hidden>
-    <div class="bar"><button class="text" data-home>← Etusivu</button><span id="gdStep"></span></div>
+  <section id="vGuide" class="screen" hidden>
+    <div class="bar"><button class="text" id="gdBack">← Takaisin</button><span id="gdStep"></span></div>
     <div class="gd" id="gd">
       <img id="gdImg" class="phone" alt="">
       <h2 id="gdTitle"></h2>
@@ -40,10 +42,10 @@
   </section>
 
   <!-- Luo peli -->
-  <section id="vCreate" hidden>
-    <button class="text back" data-home>← Etusivu</button>
+  <section id="vCreate" class="screen" hidden>
+    <div class="bar"><button class="text" data-home>← Etusivu</button></div>
     <h1>Luo peli</h1>
-    <form class="paper" id="createForm" autocomplete="off">
+    <form class="paper grow" id="createForm" autocomplete="off">
       <label>Nimesi<input name="name" maxlength="24" autocapitalize="words" required></label>
       <div class="lbl">Pelaajien määrä (sinä mukaan lukien)</div>
       <div class="stepper">
@@ -56,26 +58,28 @@
   </section>
 
   <!-- Liity peliin -->
-  <section id="vJoin" hidden>
-    <button class="text back" data-home>← Etusivu</button>
+  <section id="vJoin" class="screen" hidden>
+    <div class="bar"><button class="text" data-home>← Etusivu</button></div>
     <h1>Liity peliin</h1>
     <form class="paper" id="joinForm" autocomplete="off">
-      <label>Pelikoodi<input name="code" class="codeInput" maxlength="6" autocapitalize="characters" autocorrect="off" spellcheck="false" required></label>
+      <div class="lbl">Pelikoodi</div>
+      <div class="codeRow">
+        <input name="code" class="codeInput" aria-label="Pelikoodi" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
+        <button type="button" id="paste">Liitä</button>
+      </div>
       <label>Nimesi<input name="name" maxlength="24" autocapitalize="words" required></label>
       <button class="main">Liity</button>
     </form>
   </section>
 
   <!-- Käynnissä oleva peli -->
-  <section id="vGame" hidden>
-    <div class="bar"><span>Peli <b id="gCode"></b></span><button class="text" id="leave">Poistu</button></div>
-    <div id="gInfo"></div>
-    <div id="gMain"></div>
-    <div id="gHost"></div>
+  <section id="vGame" class="screen" hidden>
+    <div class="gHead"><span class="brand">Elämäni biisit</span><button class="info" id="info" aria-label="Pelin tiedot, ohjeet ja poistuminen">i</button></div>
+    <div id="gMain" class="gMain"></div>
   </section>
-
-  <div id="msg" role="status"></div>
 </main>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="layer"></div>
 <script type="module" src="peli.js"></script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
