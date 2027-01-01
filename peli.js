@@ -145,11 +145,12 @@ const codeTools = c => h('div', { class: 'row' },
   h('button', { class: 'ghost', onclick: () => copyLink(c) }, 'Kopioi linkki'));
 
 // ---------- näkymät ----------
-const VIEWS = ['vHome', 'vGuide', 'vCreate', 'vJoin', 'vGame'];
+const VIEWS = ['vHome', 'vGuide', 'vModes', 'vCreate', 'vJoin', 'vGame'];
 ['gesturestart', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 function show(v) { VIEWS.forEach(x => { $(x).hidden = x !== v; }); document.documentElement.classList.toggle('fit', v === 'vGuide'); scrollTo(0, 0); }
 document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => show('vHome'));
-$('goCreate').onclick = () => { show('vCreate'); $('createForm').elements.name.focus(); };
+$('goCreate').onclick = () => show('vModes');
+$('createBack').onclick = () => show('vModes');
 $('goJoin').onclick = () => { show('vJoin'); $('joinForm').elements.code.focus(); };
 
 // ---------- pelimuodot ----------
@@ -190,10 +191,23 @@ document.querySelectorAll('.step').forEach(el => {
     h('output', { 'aria-live': 'polite' }),
     h('button', { type: 'button', 'aria-label': 'Enemmän', onclick: () => setOpt(k, optVal(k) + 1) }, '+'));
 });
-document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { opt.mode = b.dataset.mode; drawOpts(); });
+// Pelimuodon kortti → tiivis ohje popupissa → asetussivu
+const MODE_HELP = {
+  hh: ['Jokainen valitsee kaksi biisiä: yhden hyvän ja yhden huonon.', 'Biisit soivat sekaisin.', 'Arvaa, kenen biisi on ja onko se hyvä vai huono.'],
+  multi: ['Jokainen valitsee 1–5 biisiä.', 'Pelimaestro päättää, montako niistä on hyviä, tai jokainen valitsee vapaasti.', 'Arvaa, kenen biisi on ja onko se hyvä vai huono.'],
+  story: ['Jokainen valitsee 1–5 biisiä ja kirjoittaa kullekin lyhyen vihjeen.', 'Vihje näkyy, kun biisi soi.', 'Arvaa vain, kenen biisi on.'],
+};
+const MODE_PTS = { hh: 'Henkilö + peukku 5 p · henkilö 3 p · peukku 1 p', multi: 'Henkilö + peukku 5 p · henkilö 3 p · peukku 1 p', story: 'Oikea henkilö 1 p' };
+document.querySelectorAll('.modeCard').forEach(b => b.onclick = async () => {
+  const md = b.dataset.mode;
+  const ok = await ask({ title: MODES[md].name, ok: 'Aloita peli', cancel: 'Sulje',
+    extra: h('div', { class: 'modeHelp' }, h('div', { class: 'ico', 'aria-hidden': 'true' }, b.querySelector('.ico').textContent),
+      MODE_HELP[md].map(l => h('p', {}, l)), h('div', { class: 'pts' }, MODE_PTS[md])) });
+  if (!ok) return;
+  opt.mode = md; $('createTitle').textContent = MODES[md].name; drawOpts(); show('vCreate');
+});
 document.querySelectorAll('#freeSeg button').forEach(b => b.onclick = () => { opt.free = b.dataset.free === '1'; drawOpts(); });
 function drawOpts() {
-  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode === opt.mode)));
   $('rowPer').hidden = opt.mode === 'hh';
   $('rowFree').hidden = opt.mode !== 'multi';
   $('rowGood').hidden = opt.mode !== 'multi' || opt.free;
@@ -203,8 +217,10 @@ function drawOpts() {
     el.querySelector('output').textContent = v;
     const [minus, plus] = el.querySelectorAll('button'); minus.disabled = v <= lo; plus.disabled = v >= hi;
   });
-  let info = MODES[opt.mode].info;
-  if (opt.mode === 'multi') { const n = opt.per.multi, gd = opt.good; info += opt.free ? ` Jokaisella ${n} ${n === 1 ? 'biisi' : 'biisiä'}. Jokainen päättää itse, mitkä ovat hyviä ja mitkä huonoja.` : ` Jokaisella ${n} ${n === 1 ? 'biisi' : 'biisiä'}: ${nHyva(gd)} ja ${nHuono(n - gd)}.`; }
+  const n = opt.per[opt.mode], nB = `${n} ${n === 1 ? 'biisi' : 'biisiä'}`;
+  let info = opt.mode === 'hh' ? 'Jokaisella 1 hyvä ja 1 huono biisi.'
+    : opt.mode === 'story' ? `Jokaisella ${nB}, ja jokaiselle vihje.`
+    : opt.free ? `Jokaisella ${nB}. Jokainen päättää itse, mitkä ovat hyviä.` : `Jokaisella ${nB}: ${nHyva(opt.good)} ja ${nHuono(n - opt.good)}.`;
   $('modeInfo').textContent = info;
 }
 drawOpts();
@@ -262,7 +278,7 @@ $('joinForm').onsubmit = e => {
 // ---------- ohjeet ----------
 const GUIDE = [
   ['home', 'Aloitus', 'Yksi pelaaja luo pelin. Muut liittyvät omilla puhelimillaan.'],
-  ['create', 'Luo peli', 'Valitse pelimuoto ja pelaajien määrä. Pelin luojasta tulee Pelimaestro.'],
+  ['create', 'Luo peli', 'Valitse pelimuoto. Näet lyhyen ohjeen ja valitset asetukset. Pelin luojasta tulee Pelimaestro.'],
   ['invite', 'Kutsu pelaajat', 'Kopioi koodi tai linkki ja lähetä se muille. Kun kaikki ovat liittyneet, peliin ei pääse enää.'],
   ['join', 'Liity peliin', 'Avaa linkki tai liitä koodi. Kirjoita nimesi.'],
   ['songs', 'Biisit', 'Kirjoita biisisi. Hyvät ja huonot -pelissä yksi hyvä ja yksi huono. Muut eivät näe niitä, eikä niitä voi muuttaa jälkeenpäin.'],

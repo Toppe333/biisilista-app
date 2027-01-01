@@ -41,18 +41,23 @@
     <div class="row gdNav"><button id="gdPrev">Edellinen</button><button class="main" id="gdNext">Seuraava</button></div>
   </section>
 
-  <!-- Luo peli -->
-  <section id="vCreate" class="screen" hidden>
+  <!-- Luo peli: pelimuodon valinta -->
+  <section id="vModes" class="screen" hidden>
     <div class="bar"><button class="text" data-home>← Etusivu</button></div>
-    <h1>Luo peli</h1>
+    <h1>Valitse pelimuoto</h1>
+    <div class="modeList">
+      <button class="modeCard" data-mode="hh"><span class="ico" aria-hidden="true">👍👎</span><b>Hyvät ja huonot</b><small>Yksi hyvä ja yksi huono biisi</small></button>
+      <button class="modeCard" data-mode="multi"><span class="ico" aria-hidden="true">🎶</span><b>Monivalinta</b><small>1–5 biisiä, hyviä ja huonoja sekaisin</small></button>
+      <button class="modeCard" data-mode="story"><span class="ico" aria-hidden="true">💬</span><b>Tarinapeli</b><small>Biisi ja vihje – kenen tarina?</small></button>
+    </div>
+  </section>
+
+  <!-- Luo peli: asetukset -->
+  <section id="vCreate" class="screen" hidden>
+    <div class="bar"><button class="text" id="createBack">← Pelimuodot</button></div>
+    <h1 id="createTitle">Luo peli</h1>
     <form class="paper grow col" id="createForm" autocomplete="off">
       <label>Nimesi<input name="name" maxlength="24" autocapitalize="words" required></label>
-      <div class="lbl">Pelimuoto</div>
-      <div class="modes" id="modes" role="radiogroup" aria-label="Pelimuoto">
-        <button type="button" role="radio" data-mode="hh">Hyvät ja huonot</button>
-        <button type="button" role="radio" data-mode="multi">Monivalinta</button>
-        <button type="button" role="radio" data-mode="story">Tarinapeli</button>
-      </div>
       <p class="modeInfo" id="modeInfo"></p>
       <div class="set"><span>Pelaajia <small>(sinä mukaan lukien)</small></span><div class="step" data-k="players"></div></div>
       <div class="set" id="rowPer"><span>Biisejä per pelaaja</span><div class="step" data-k="per"></div></div>

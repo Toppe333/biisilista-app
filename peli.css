@@ -232,3 +232,17 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .flash{animation:flash .8s ease}
 @keyframes flash{30%{transform:scale(1.03);box-shadow:0 0 0 4px var(--tape)}}
 @media (prefers-reduced-motion:reduce){.rv,.owner.suspense,.flash{animation:none!important}.mystery{display:none}}
+
+/* pelimuodon valinta */
+.modeList{display:flex;flex-direction:column;gap:12px;flex:1;justify-content:center}
+.modeCard{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:16px;border-radius:16px;background:var(--paper);border:2px solid var(--ink);min-height:96px;box-shadow:0 3px 0 var(--ink)}
+.modeCard:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.modeCard .ico{grid-row:1/3;font-size:34px;text-align:center}
+.modeCard b{font-size:21px}
+.modeCard small{color:var(--soft);font-size:15px;line-height:1.3}
+.modeHelp{text-align:center;margin:4px 0 14px}
+.modeHelp .ico{font-size:40px;margin-bottom:6px}
+.modeHelp p{margin:0 0 6px}
+.modeHelp .pts{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:12px;background:var(--tape);font-weight:700;font-size:14px}
+.modeCard .ico{white-space:nowrap;font-size:28px;letter-spacing:-4px}
+.modal:has(.modeHelp) h3{text-align:center;font-size:22px}
