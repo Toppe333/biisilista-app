@@ -85,11 +85,59 @@ function fail(e) {
 }
 
 // ---------- näkymät ----------
-const VIEWS = ['vHome', 'vCreate', 'vJoin', 'vGame'];
+const VIEWS = ['vHome', 'vGuide', 'vCreate', 'vJoin', 'vGame'];
 function show(v) { VIEWS.forEach(x => { $(x).hidden = x !== v; }); say(''); scrollTo(0, 0); }
 document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => show('vHome'));
 $('goCreate').onclick = () => { show('vCreate'); $('createForm').elements.name.focus(); };
 $('goJoin').onclick = () => { show('vJoin'); $('joinForm').elements.code.focus(); };
+
+// ---------- ohjeet ----------
+const GUIDE = [
+  ['home', 'Aloitus', 'Yksi pelaaja luo pelin. Muut liittyvät omilla puhelimillaan.'],
+  ['create', 'Luo peli', 'Anna nimesi ja valitse pelaajien määrä. Pelin luojasta tulee pelin johtaja.'],
+  ['lobby', 'Jaa pelikoodi', 'Näytä koodi muille. Kun kaikki ovat liittyneet, peliin ei pääse enää.'],
+  ['join', 'Liity peliin', 'Muut kirjoittavat pelikoodin ja nimensä.'],
+  ['songs', 'Kaksi biisiä', 'Kirjoita kaksi biisiä ja merkitse kumpikin hyväksi 👍 tai huonoksi 👎. Muut eivät näe niitä, eikä niitä voi muuttaa jälkeenpäin.'],
+  ['start', 'Peli alkaa', 'Kun kaikki ovat valmiina, johtaja käynnistää pelin. Biisit sekoitetaan.'],
+  ['play', 'Kenen biisi?', 'Biisi soi. Valitse kenen biisi se on ja napauta peukkua vaihtaaksesi hyvän ja huonon. Johtaja siirtyy seuraavaan, kun kaikki ovat arvanneet.'],
+  ['list', 'Muuta mieltäsi', 'Omista arvauksista voit muuttaa aiempia arvauksia pelin aikana.'],
+  ['review', 'Lukitse', 'Kun kaikki biisit on soitettu, tarkista arvaukset ja lukitse ne.'],
+  ['score', 'Pisteet', 'Johtaja paljastaa biisit samassa järjestyksessä kuin ne soitettiin.', true],
+  ['end', 'Voittaja', 'Eniten pisteitä kerännyt voittaa. Oman biisin arvauksesta ei saa pisteitä.'],
+];
+let gi = 0;
+function drawGuide() {
+  const [img, title, text, pts] = GUIDE[gi];
+  $('gdImg').src = `ohjeet/${img}.jpg`;
+  $('gdImg').alt = `Kuva pelistä: ${title}`;
+  $('gdTitle').textContent = title;
+  $('gdText').replaceChildren(h('p', {}, text), ...(pts ? [h('div', { class: 'gdPts' },
+    h('b', {}, '5 p'), 'henkilö ja peukku oikein', h('b', {}, '3 p'), 'vain henkilö oikein', h('b', {}, '1 p'), 'vain peukku oikein')] : []));
+  $('gdStep').textContent = `${gi + 1} / ${GUIDE.length}`;
+  $('gdDots').replaceChildren(...GUIDE.map((_, i) => h('i', { class: i === gi ? 'on' : '' })));
+  $('gdPrev').disabled = gi === 0;
+  $('gdNext').textContent = gi === GUIDE.length - 1 ? 'Pelaamaan' : 'Seuraava';
+  if (GUIDE[gi + 1]) new Image().src = `ohjeet/${GUIDE[gi + 1][0]}.jpg`; // esilataa seuraava kuva
+}
+const guideGo = d => {
+  if (gi + d >= GUIDE.length) { show('vHome'); return; }
+  gi = Math.max(0, gi + d); drawGuide();
+};
+$('goGuide').onclick = () => { gi = 0; drawGuide(); show('vGuide'); };
+$('gdPrev').onclick = () => guideGo(-1);
+$('gdNext').onclick = () => guideGo(1);
+addEventListener('keydown', e => {
+  if ($('vGuide').hidden) return;
+  if (e.key === 'ArrowRight') guideGo(1);
+  if (e.key === 'ArrowLeft' && gi > 0) guideGo(-1);
+});
+let touchX = null; // pyyhkäisy vasemmalle/oikealle
+$('gd').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+$('gd').addEventListener('touchend', e => {
+  if (touchX == null) return;
+  const dx = e.changedTouches[0].clientX - touchX; touchX = null;
+  if (Math.abs(dx) > 50) { if (dx < 0 && gi < GUIDE.length - 1) guideGo(1); if (dx > 0 && gi > 0) guideGo(-1); }
+});
 
 let maxP = 4;
 const drawMax = () => { $('players').textContent = maxP; $('minus').disabled = maxP <= MIN; $('plus').disabled = maxP >= MAX; };

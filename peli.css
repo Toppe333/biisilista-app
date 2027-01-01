@@ -60,3 +60,15 @@ fieldset{border:0;padding:0;margin:0}
 #gHost:not(:empty){margin-top:16px;padding-top:16px;border-top:2px dashed var(--line)}
 #gHost .tag{display:block}
 #msg{min-height:26px;font-weight:600;margin:12px 0 0;color:var(--err)}
+/* Ohjeet */
+button.guideBtn{display:block;width:100%;margin:-16px 0 8px;font-size:19px;min-height:56px;border-radius:12px;background:var(--paper)}
+.gd{text-align:center}
+.phone{display:block;margin:6px auto 14px;height:min(52svh,500px);aspect-ratio:750/1520;border:6px solid var(--ink);border-radius:22px;background:var(--bg);object-fit:cover;object-position:top}
+.gd h2{font-size:22px;margin:0 0 6px}
+.gd p{margin:0 auto 8px;max-width:420px}
+.gd .gdPts{display:inline-grid;grid-template-columns:auto auto;gap:2px 12px;text-align:left;margin:2px 0 0;color:var(--soft)}
+.gd .gdPts b{color:var(--ink)}
+.dots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--ink)}
+.gdNav{flex-wrap:nowrap}
