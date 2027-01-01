@@ -222,8 +222,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
 @keyframes rvPop{0%{opacity:0;visibility:hidden;transform:scale(.4)}70%{transform:scale(1.12)}}
 .owner.suspense{animation:band .5s ease var(--t) both}
 @keyframes band{from{background:var(--ink);color:#fff}}
-.stage{display:grid;min-height:40px;align-items:center}
-.stage>*{grid-area:1/1}
+.rstage{display:grid;min-height:40px;align-items:center}
+.rstage>*{grid-area:1/1}
 .mystery{display:flex;justify-content:center;gap:10px;font-size:28px;font-weight:800;animation:gone .2s ease var(--t) forwards}
 .mystery span{animation:drum .5s ease-in-out infinite alternate}
 .mystery span:nth-child(2){animation-delay:.15s}.mystery span:nth-child(3){animation-delay:.3s}
@@ -246,3 +246,49 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .modeHelp .pts{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:12px;background:var(--tape);font-weight:700;font-size:14px}
 .modeCard .ico{white-space:nowrap;font-size:28px;letter-spacing:-4px}
 .modal:has(.modeHelp) h3{text-align:center;font-size:22px}
+
+/* levysoitin-animaatio odotusnäkymissä */
+.tt{position:relative;width:170px;height:150px;margin:0 auto 6px;display:flex;flex-direction:column;align-items:center}
+.tt .vinyl{margin:0}
+.tt .note{position:absolute;bottom:40px;font-size:22px;font-weight:800;color:var(--ink);opacity:0;animation:note 3.2s ease-in infinite}
+.tt .n0{left:6px}.tt .n1{right:8px;animation-delay:.8s;color:var(--err)}.tt .n2{left:22px;animation-delay:1.6s;color:var(--ok)}.tt .n3{right:22px;animation-delay:2.4s}
+@keyframes note{0%{opacity:0;transform:translateY(0) rotate(-10deg)}20%{opacity:.9}100%{opacity:0;transform:translateY(-110px) rotate(15deg)}}
+.tt .eq{display:flex;gap:4px;align-items:flex-end;height:22px;margin-top:8px}
+.tt .eq i{width:6px;height:100%;border-radius:3px;background:var(--ink);transform-origin:bottom;animation:eq 1.1s ease-in-out infinite alternate}
+.tt .eq i:nth-child(even){background:var(--tape)}
+@keyframes eq{0%{transform:scaleY(.2)}50%{transform:scaleY(1)}100%{transform:scaleY(.45)}}
+.stage .hint{margin:4px 0;line-height:1.35;max-width:300px}
+.stage .bigLbl{margin-top:2px}
+.myGuess{display:inline-flex;align-items:center;gap:8px;margin:10px 0 2px;padding:8px 16px;border-radius:22px;background:var(--paper);font-size:17px}
+.myGuess small{color:var(--soft);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.tuning{font-size:20px;color:var(--ink)}
+.dots3 i{font-style:normal;animation:blink 1.2s infinite}.dots3 i:nth-child(2){animation-delay:.2s}.dots3 i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.15}40%{opacity:1}}
+/* arvausnäkymä: biisi keskellä, nimet keskitettyinä, Valmis alareunassa */
+.tag.right{text-align:right;margin:-6px 0 4px}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.mid .card{margin:0}
+.mid+.slot .go,.mid+.go{margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chips .chip{flex:0 1 calc(50% - 4px);min-width:0}
+/* kutsunäkymän ohjepainike */
+.titleRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.titleRow h1{margin-bottom:6px}
+.help{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;font-weight:800;font-size:20px;flex:none}
+.helpSec{text-align:left;margin:0 0 14px}
+.helpSec h4{margin:0 0 4px;font-size:17px}
+.helpSec p{margin:0 0 3px;color:var(--soft);font-size:15px;line-height:1.35}
+/* lopputulos: avattava biisirivi */
+.allSongs details.as{display:block;padding:0;border-top:1px solid var(--line)}
+.allSongs details.as:first-of-type{border-top:0}
+.allSongs .as summary{display:grid;grid-template-columns:1fr auto 14px;gap:8px;padding:8px 0;list-style:none;cursor:pointer;align-items:center}
+.allSongs .as summary::-webkit-details-marker{display:none}
+.allSongs .as summary::after{content:"▾";color:var(--soft);font-size:13px;transition:transform .2s}
+.allSongs .as[open] summary::after{transform:rotate(180deg)}
+.asG{margin:0 0 8px;padding:6px 10px;border-radius:8px;background:#f1f4f6;font-size:14px}
+.asG div{display:grid;grid-template-columns:1fr auto 44px;gap:8px;align-items:center;padding:3px 0}
+.asG .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asG .r{color:var(--soft);white-space:nowrap}
+.asG .pt{padding:1px 7px;font-size:13px}
+@media (prefers-reduced-motion:reduce){.tt .note,.tt .eq i,.dots3 i{animation:none}.tt .note{display:none}}
+.mid .q{text-align:center}

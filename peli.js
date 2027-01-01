@@ -276,39 +276,47 @@ $('joinForm').onsubmit = e => {
 };
 
 // ---------- ohjeet ----------
+// [kuva, otsikko, teksti, pisteet?, rajaus]  rajaus: 'pre' = vain ennen peliä, [muodot] = vain näissä pelimuodoissa
 const GUIDE = [
-  ['home', 'Aloitus', 'Yksi pelaaja luo pelin. Muut liittyvät omilla puhelimillaan.'],
-  ['create', 'Luo peli', 'Valitse pelimuoto. Näet lyhyen ohjeen ja valitset asetukset. Pelin luojasta tulee Pelimaestro.'],
-  ['invite', 'Kutsu pelaajat', 'Kopioi koodi tai linkki ja lähetä se muille. Kun kaikki ovat liittyneet, peliin ei pääse enää.'],
-  ['join', 'Liity peliin', 'Avaa linkki tai liitä koodi. Kirjoita nimesi.'],
-  ['songs', 'Biisit', 'Kirjoita biisisi. Hyvät ja huonot -pelissä yksi hyvä ja yksi huono. Muut eivät näe niitä, eikä niitä voi muuttaa jälkeenpäin.'],
+  ['home', 'Aloitus', 'Yksi pelaaja luo pelin. Muut liittyvät omilla puhelimillaan.', 0, 'pre'],
+  ['create', 'Luo peli', 'Valitse pelimuoto. Näet lyhyen ohjeen ja valitset asetukset. Pelin luojasta tulee Pelimaestro.', 0, 'pre'],
+  ['invite', 'Kutsu pelaajat', 'Kopioi koodi tai linkki ja lähetä se muille. Kun kaikki ovat liittyneet, Pelimaestro avaa biisien kirjauksen.', 0, 'pre'],
+  ['join', 'Liity peliin', 'Avaa linkki tai liitä koodi. Kirjoita nimesi. Odota, että kaikki ovat liittyneet.', 0, 'pre'],
+  ['songs', 'Biisit', 'Kirjoita biisisi. Muut eivät näe niitä, eikä niitä voi muuttaa jälkeenpäin.'],
+  ['multi', 'Monivalinta', 'Biisejä on 1–5. Pelimaestro päättää, montako niistä on hyviä. Tai jokainen valitsee vapaasti.', 0, ['multi']],
   ['wait', 'Odotetaan muita', 'Kun kaikki ovat valmiina, Pelimaestro käynnistää pelin. Biisit sekoitetaan.'],
-  ['guess', 'Kenen biisi?', 'Biisi soi. Valitse kenen biisi se on. Napauta peukkua: hyvä 👍 vai huono 👎. Paina Valmis.'],
+  ['cue', 'Ääniraita', 'Pelimaestro näkee biisin ensin ja laittaa sen soimaan. Kun hän painaa Näytä muille, kaikki pääsevät arvaamaan.'],
+  ['guess', 'Kenen biisi?', 'Valitse, kenen biisi se on. Napauta peukkua: hyvä 👍 vai huono 👎. Paina Valmis.', 0, ['hh', 'multi']],
+  ['story', 'Tarinapeli', 'Jokainen kirjoittaa biisilleen vihjeen. Vihje näkyy arvatessa. Valitse, kenen biisi se on, ja paina Valmis.', 0, ['story']],
   ['gwait', 'Seuraava biisi', 'Kun kaikki ovat arvanneet, Pelimaestro siirtyy seuraavaan biisiin. Arvausta voi vielä muuttaa.'],
-  ['own', 'Omat arvaukset', 'Aiempia arvauksia voi muuttaa avaamalla listan biisin alta.'],
+  ['own', 'Omat arvaukset', 'Aiempia arvauksia voi muuttaa avaamalla listan Valmis-painikkeen alta.'],
   ['review', 'Lukitse', 'Kun kaikki biisit on soitettu, tarkista arvaukset. Lukitse ne, kun olet valmis.'],
   ['score', 'Pisteet', 'Pelimaestro paljastaa biisit samassa järjestyksessä kuin ne soitettiin.', true],
-  ['end', 'Voittaja', 'Eniten pisteitä kerännyt voittaa. Lopuksi näet, kenen kaikki biisit olivat.'],
-  ['multi', 'Monivalinta', 'Kuten Hyvät ja huonot, mutta biisejä on 1–5. Pelimaestro päättää, montako niistä on hyviä. Tai jokainen valitsee vapaasti.'],
-  ['story', 'Tarinapeli', 'Jokainen kirjoittaa biisilleen lyhyen vihjeen. Arvataan vain, kenen biisi on. Oikeasta arvauksesta saa 1 pisteen.'],
+  ['end', 'Voittaja', 'Eniten pisteitä kerännyt voittaa. Lopuksi näet kaikki biisit. Napauta biisiä, niin näet kuka arvasi mitä.'],
 ];
-let gi = 0, guideFrom = 'vHome';
+let gi = 0, guideFrom = 'vHome', GL = GUIDE, gMode = null;
 function drawGuide() {
-  const [img, title, text, pts] = GUIDE[gi], last = gi === GUIDE.length - 1;
+  const [img, title, text, pts] = GL[gi], last = gi === GL.length - 1;
   $('gdImg').src = `ohjeet/${img}.jpg`;
   $('gdImg').alt = `Kuva pelistä: ${title}`;
   $('gdTitle').textContent = title;
   const lines = text.match(/[^.!?]+[.!?]+/g) || [text]; // jokainen lause omalle rivilleen
-  $('gdText').replaceChildren(...lines.map(l => h('p', {}, l.trim())), ...(pts ? [h('div', { class: 'gdPts' },
-    h('b', {}, '5 p'), 'henkilö ja peukku oikein', h('b', {}, '3 p'), 'vain henkilö oikein', h('b', {}, '1 p'), 'vain peukku oikein')] : []));
-  $('gdStep').textContent = `${gi + 1} / ${GUIDE.length}`;
-  $('gdDots').replaceChildren(...GUIDE.map((_, i) => h('i', { class: i === gi ? 'on' : '' })));
+  const ptsEl = !pts ? [] : gMode === 'story' ? [h('div', { class: 'gdPts' }, h('b', {}, '1 p'), 'oikea henkilö')]
+    : [h('div', { class: 'gdPts' }, h('b', {}, '5 p'), 'henkilö ja peukku oikein', h('b', {}, '3 p'), 'vain henkilö oikein', h('b', {}, '1 p'), 'vain peukku oikein')];
+  $('gdText').replaceChildren(...lines.map(l => h('p', {}, l.trim())), ...ptsEl);
+  $('gdStep').textContent = `${gi + 1} / ${GL.length}`;
+  $('gdDots').replaceChildren(...GL.map((_, i) => h('i', { class: i === gi ? 'on' : '' })));
   $('gdPrev').disabled = gi === 0;
   $('gdNext').textContent = last ? (guideFrom === 'vGame' ? 'Takaisin peliin' : 'Pelaamaan') : 'Seuraava';
-  if (GUIDE[gi + 1]) new Image().src = `ohjeet/${GUIDE[gi + 1][0]}.jpg`; // esilataa seuraava kuva
+  if (GL[gi + 1]) new Image().src = `ohjeet/${GL[gi + 1][0]}.jpg`; // esilataa seuraava kuva
 }
-function openGuide(from) { guideFrom = from; gi = 0; drawGuide(); show('vGuide'); }
-const guideGo = d => { if (gi + d >= GUIDE.length) { show(guideFrom); return; } gi = Math.max(0, gi + d); drawGuide(); };
+function openGuide(from) {
+  guideFrom = from; gi = 0;
+  gMode = from === 'vGame' && g?.meta ? modeOf(g.meta) : null;
+  GL = gMode ? GUIDE.filter(e => e[4] !== 'pre' && (!Array.isArray(e[4]) || e[4].includes(gMode))) : GUIDE;
+  drawGuide(); show('vGuide');
+}
+const guideGo = d => { if (gi + d >= GL.length) { show(guideFrom); return; } gi = Math.max(0, gi + d); drawGuide(); };
 $('goGuide').onclick = () => openGuide('vHome');
 $('gdBack').onclick = () => show(guideFrom);
 $('gdPrev').onclick = () => guideGo(-1);
@@ -323,7 +331,7 @@ $('gd').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, 
 $('gd').addEventListener('touchend', e => {
   if (touchX == null) return;
   const dx = e.changedTouches[0].clientX - touchX; touchX = null;
-  if (Math.abs(dx) > 50) { if (dx < 0 && gi < GUIDE.length - 1) guideGo(1); if (dx > 0 && gi > 0) guideGo(-1); }
+  if (Math.abs(dx) > 50) { if (dx < 0 && gi < GL.length - 1) guideGo(1); if (dx > 0 && gi > 0) guideGo(-1); }
 });
 
 // ---------- peli: tila ja piirto ----------
@@ -403,6 +411,11 @@ const avatars = (d, on, slots = d.ids.length) => h('div', { class: 'avatars' },
   d.ids.map(u => h('div', { class: 'av' + (on(u) ? ' on' : ''), style: `--c:${d.color(u)}` },
     h('i', {}, d.name(u).slice(0, 1).toUpperCase()), h('span', {}, u === d.me ? 'Sinä' : d.name(u)))),
   Array.from({ length: Math.max(0, slots - d.ids.length) }, () => h('div', { class: 'av' }, h('i', {}, '?'), h('span', {}, '…'))));
+// Pyörivä levy, nuotit ja taajuuspalkit odotusnäkymiin
+const turntable = slow => h('div', { class: 'tt', 'aria-hidden': 'true' }, h('div', { class: 'vinyl' + (slow ? ' slow' : '') }),
+  ['♪', '♫', '♪', '♬'].map((n, i) => h('span', { class: 'note n' + i }, n)),
+  h('div', { class: 'eq' }, [0, 1, 2, 3, 4, 5, 6].map(i => h('i', { style: `animation-delay:${(-i * 0.37).toFixed(2)}s` }))));
+const waitingFor = n => `Odotetaan vielä ${n} ${n === 1 ? 'pelaajaa' : 'pelaajaa'}`;
 const bigCount = (n, N, lbl, first) => [h('div', { class: 'big' + (first ? '' : ' pop') }, n, h('small', {}, ` / ${N}`)), h('div', { class: 'bigLbl' }, lbl)];
 function thumbBtn(gv, onclick, big, disabled) {
   return h('button', { type: 'button', class: 'thumb' + (gv === true ? ' up' : gv === false ? ' down' : ''), onclick, disabled,
@@ -440,22 +453,42 @@ function message(title, text) {
 }
 
 // ---------- 1. Aula ----------
+// Vaiheet: liittyminen (kaikki odottavat) → Pelimaestro avaa biisien kirjauksen (meta.write) → biisit → käynnistys
 function lobby(d) {
   const joined = d.ids.length, full = joined >= d.N;
-  const ready = d.ids.filter(u => d.P[u].ready).length, allReady = full && ready === d.N;
-  if (d.P[d.me].ready) return waitStart(d, joined, full, ready, allReady);
-  if (d.host && !formOpen) return invite(d, joined);
+  const ready = d.ids.filter(u => d.P[u].ready).length, allReady = ready === d.N;
+  if (!d.m.write) return d.host ? invite(d, joined, full) : joinWait(d, joined, full);
+  if (d.P[d.me].ready) return waitStart(d, ready, allReady);
   songForm(d);
 }
-function invite(d, joined) {
+function invite(d, joined, full) {
   screen('invite', () => [
-    h('h1', {}, 'Kutsu pelaajat'), modeTag(d.m),
+    h('div', { class: 'titleRow' }, h('h1', {}, 'Kutsu pelaajat'),
+      h('button', { class: 'help', 'aria-label': 'Ohje: näin kutsut pelaajat', onclick: inviteHelp }, '?')),
+    modeTag(d.m),
     h('div', { class: 'card center', style: 'margin-top:4px' }, h('span', { class: 'tag' }, 'Pelikoodi'), h('div', { class: 'code' }, code), codeTools(code)),
-    h('div', { class: 'stage' }, slot('n'), slot('av')),
-    h('button', { class: 'main go', onclick: () => { formOpen = true; draw(); } }, 'Kirjoita biisisi →'),
-  ]);
+    h('div', { class: 'stage' }, slot('n'), slot('av'), slot('hint')),
+    slot('host')]);
   part('n', joined, first => bigCount(joined, d.N, 'liittynyt', first));
   part('av', d.ids.map(d.name), () => avatars(d, () => true, d.N));
+  part('hint', full, () => h('div', { class: 'hint' }, full ? 'Kaikki ovat liittyneet!' : waitingFor(d.N - joined) + ' liittymään…'));
+  part('host', full, () => { const b = hostBtn('Aloita biisien kirjaus →', () => setMeta({ write: true }), 'Avataan…'); b.disabled = !full; return b; });
+}
+function inviteHelp() {
+  const close = () => b.remove();
+  const sec = (t, ...ls) => h('div', { class: 'helpSec' }, h('h4', {}, t), ls.map(l => h('p', {}, l)));
+  const b = layer(h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Näin kutsut pelaajat' },
+    h('h3', {}, 'Näin kutsut pelaajat'),
+    sec('📋 Kopioi koodi', 'Lähetä koodi muille esimerkiksi WhatsAppissa.', 'He avaavat sovelluksen, valitsevat Liity peliin ja painavat Liitä.'),
+    sec('🔗 Kopioi linkki', 'Linkki avaa pelin ja täyttää koodin valmiiksi.', 'Linkki aukeaa selaimeen. Jos sovellus on jo kotivalikossa, koodi on parempi.'),
+    sec('📱 Lisää kotivalikkoon', 'iPhone (Safari): Jaa-painike ⬆︎ → Lisää Koti-valikkoon.', 'Android (Chrome): valikko ⋮ → Lisää aloitusnäytölle tai Asenna sovellus.', 'Sen jälkeen peli aukeaa omana sovelluksenaan koko näytölle.'),
+    h('button', { class: 'main', onclick: close }, 'Selvä')), true, close);
+}
+function joinWait(d, joined, full) {
+  screen('joinWait', () => [modeTag(d.m), h('div', { class: 'stage' }, turntable(), slot('n'), slot('av'), slot('hint'))]);
+  part('n', joined, first => bigCount(joined, d.N, 'liittynyt', first));
+  part('av', d.ids.map(d.name), () => avatars(d, () => true, d.N));
+  part('hint', full, () => h('div', { class: 'hint' }, full ? 'Kaikki ovat liittyneet! Pelimaestro avaa kohta biisien kirjauksen.' : waitingFor(d.N - joined) + ' liittymään…'));
 }
 function songForm(d) {
   screen('form', () => {
@@ -498,16 +531,13 @@ function songForm(d) {
     return f;
   });
 }
-function waitStart(d, joined, full, ready, allReady) {
-  screen('waitStart', () => [modeTag(d.m), h('div', { class: 'stage' }, h('div', { class: 'vinyl' }), slot('n'), slot('av'), slot('hint')), slot('host')]);
+function waitStart(d, ready, allReady) {
+  screen('waitStart', () => [modeTag(d.m), h('div', { class: 'stage' }, turntable(), slot('n'), slot('av'), slot('hint')), slot('host')]);
   part('n', ready, first => bigCount(ready, d.N, 'valmiina', first));
   part('av', d.ids.map(u => [d.name(u), !!d.P[u].ready]), () => avatars(d, u => d.P[u].ready, d.N));
-  part('hint', [full, joined, allReady], () => !full
-    ? [h('div', { class: 'hint' }, `Odotetaan vielä ${d.N - joined} pelaajaa liittymään`),
-       d.host ? h('div', { class: 'codeMini' }, 'Koodi', h('b', {}, code), h('button', { onclick: () => copyCode(code) }, 'Kopioi')) : null]
-    : h('div', { class: 'hint' }, allReady ? (d.host ? 'Kaikki ovat valmiina!' : 'Kaikki ovat valmiina! Pelimaestro käynnistää pelin.') : 'Muut kirjoittavat biisejään…'));
+  part('hint', allReady, () => h('div', { class: 'hint' }, allReady ? (d.host ? 'Kaikki ovat valmiina!' : 'Kaikki ovat valmiina! Pelimaestro käynnistää pelin.') : 'Muut kirjoittavat biisejään…'));
   part('host', [d.host && allReady], () => d.host && allReady
-    ? hostBtn('Käynnistä peli ▶', () => setMeta({ phase: 'play', order: shuffle(Object.keys(d.S), d.S), cur: 0 }), 'Sekoitetaan…') : null);
+    ? hostBtn('Käynnistä peli ▶', () => setMeta({ phase: 'play', order: shuffle(Object.keys(d.S), d.S), cur: 0, show: -1 }), 'Sekoitetaan…') : null);
 }
 function mix(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 // Satunnainen järjestys, jossa saman pelaajan biisit eivät tule peräkkäin (jos mahdollista)
@@ -531,16 +561,33 @@ function shuffle(sids, S) {
 }
 
 // ---------- 2. Arvaaminen ----------
+// Seuraava biisi näkyy ensin vain Pelimaestrolle (meta.cur > meta.show). "Näytä muille" asettaa show = cur.
 function play(d) {
   const cur = d.m.cur, sid = d.order[cur], total = d.order.length, s = d.S[sid];
+  const shown = d.m.show == null || d.m.show >= cur;
   const mg = d.guess(d.me, sid) || {};
   const done = d.ids.filter(u => d.guess(u, sid)?.d).length, all = done === d.N;
   const prev = d.order.slice(0, cur);
+  const counter = () => h('span', { class: 'tag right' }, `Biisi ${cur + 1} / ${total}`);
   const ownPart = () => part('own', [prev.length, myGuesses(d, prev)], () => ownList(d, prev));
+  if (!shown && d.host) {
+    screen('cue:' + cur, () => [counter(),
+      h('div', { class: 'mid' }, h('div', { class: 'card' }, h('span', { class: 'tag center' }, '🤫 Vain sinä näet tämän'), songEl(s, true)),
+        h('p', { class: 'hint center' }, 'Etsi biisi ja laita se soimaan.', h('br'), 'Paina sitten Näytä muille.')),
+      hostBtn('Näytä muille ▶', () => setMeta({ show: cur }), 'Näytetään…'), slot('own')]);
+    ownPart(); return;
+  }
+  if (!shown) {
+    screen('tune:' + cur, () => [counter(),
+      h('div', { class: 'stage' }, turntable(), h('div', { class: 'bigLbl tuning' }, 'Maestro asettaa ääniraitaa',
+        h('span', { class: 'dots3', 'aria-hidden': 'true' }, h('i', {}, '.'), h('i', {}, '.'), h('i', {}, '.')))),
+      slot('own')]);
+    ownPart(); return;
+  }
   if (!mg.d) {
-    screen('guess:' + cur, () => [
-      h('span', { class: 'tag center' }, `Biisi ${cur + 1} / ${total}`),
-      h('div', { class: 'card' }, songEl(s, true), h('div', { class: 'q' }, 'Kenen biisi?'), slot('chips'), d.story ? null : [h('div', { class: 'q' }, 'Hyvä vai huono?'), slot('thumb')]),
+    screen('guess:' + cur, () => [counter(),
+      h('div', { class: 'mid' }, h('div', { class: 'card' }, songEl(s, true), h('div', { class: 'q' }, 'Kenen biisi?'), slot('chips'),
+        d.story ? null : [h('div', { class: 'q' }, 'Hyvä vai huono?'), slot('thumb')])),
       slot('go'), slot('own')]);
     part('chips', mg.p || '', () => h('div', { class: 'chips' }, d.others.map(u =>
       h('button', { class: 'chip' + (mg.p === u ? ' sel' : ''), 'aria-pressed': String(mg.p === u), onclick: () => setGuess(sid, { p: u }) }, d.name(u)))));
@@ -550,14 +597,13 @@ function play(d) {
     ownPart();
     return;
   }
-  screen('gwait:' + cur, () => [
-    h('span', { class: 'tag center' }, `Biisi ${cur + 1} / ${total}`),
-    h('div', { class: 'stage' }, h('div', { class: 'vinyl slow' }), slot('n'), slot('mine'), slot('hint')),
+  screen('gwait:' + cur, () => [counter(),
+    h('div', { class: 'stage' }, turntable(true), slot('n'), slot('mine'), slot('hint')),
     slot('host'),
     h('button', { class: 'ghost', style: 'margin-top:10px', onclick: () => setGuess(sid, { d: null }) }, '← Muuta arvausta'),
     slot('own')]);
   part('n', done, first => bigCount(done, d.N, 'arvannut', first));
-  part('mine', [mg.p, mg.g], () => h('div', { class: 'hint' }, `Arvauksesi: ${d.name(mg.p)}${d.story ? '' : ' ' + thumb(mg.g)}`));
+  part('mine', [mg.p, mg.g], () => h('div', { class: 'myGuess' }, h('small', {}, 'Arvauksesi'), h('b', {}, d.name(mg.p)), d.story ? null : h('span', {}, thumb(mg.g))));
   part('hint', [all, d.host], () => h('div', { class: 'hint' }, !all ? 'Odotetaan muiden arvauksia…' : d.host ? 'Kaikki ovat arvanneet!' : 'Kaikki ovat arvanneet! Odotetaan Pelimaestroa.'));
   const last = cur + 1 >= total;
   part('host', [d.host && all, cur], () => d.host && all
@@ -583,7 +629,7 @@ function review(d) {
     part('rows', myGuesses(d, d.order), () => rows(d, d.order, false));
     return;
   }
-  screen('rwait', () => [h('div', { class: 'stage' }, h('div', { class: 'vinyl slow' }), slot('n'), slot('hint')), slot('host')]);
+  screen('rwait', () => [h('div', { class: 'stage' }, turntable(true), slot('n'), slot('hint')), slot('host')]);
   part('n', locked, first => bigCount(locked, d.N, 'lukinnut arvauksensa', first));
   part('hint', [all, d.host], () => h('div', { class: 'hint' }, !all ? 'Odotetaan muita…' : d.host ? 'Kaikki valmiina! Paljasta tulokset.' : 'Kaikki valmiina! Pelimaestro paljastaa tulokset.'));
   part('host', [d.host && all], () => d.host && all ? hostBtn('Aloita paljastus ▶', () => setMeta({ phase: 'score', rev: 0 }), 'Siirrytään…') : null);
@@ -591,7 +637,7 @@ function review(d) {
 
 // ---------- 4. Paljastus ----------
 const totalsBox = (d, rowsT, title) => h('div', { class: 'totals' }, h('span', { class: 'tag' }, title),
-  rowsT.map((r, i) => h('div', { class: 'tr' + (r.p === rowsT[0].p && r.p > 0 ? ' lead' : '') }, h('span', {}, `${i + 1}. ${d.name(r.u)}`), h('b', {}, r.p))));
+  rowsT.map(r => h('div', { class: 'tr' + (r.p === rowsT[0].p && r.p > 0 ? ' lead' : '') }, h('span', {}, `${1 + rowsT.filter(x => x.p > r.p).length}. ${d.name(r.u)}`), h('b', {}, r.p))));
 function score(d) {
   const rev = d.m.rev, sid = d.order[rev], s = d.S[sid], total = d.order.length, last = rev + 1 >= total;
   // Paljastus etenee vaiheittain: biisi → rumpujen pärinä → kenen biisi → hyvä/huono → arvaukset yksi kerrallaan → pisteet
@@ -612,7 +658,7 @@ function score(d) {
       tot,
       h('div', { class: 'card rv' }, h('span', { class: 'tag center' }, `Paljastus ${rev + 1} / ${total}`), songEl(s),
         h('div', { class: 'owner suspense', style: `--t:${T_WHO}s` }, h('small', {}, 'Biisin valitsi'),
-          h('div', { class: 'stage' },
+          h('div', { class: 'rstage' },
             h('div', { class: 'mystery', 'aria-hidden': 'true' }, h('span', {}, '?'), h('span', {}, '?'), h('span', {}, '?')),
             h('div', { class: 'who rv pop2', style: at(T_WHO) }, d.name(s.owner),
               d.story ? null : h('span', { class: 'verdict rv pop2', style: at(T_VERDICT) }, s.good ? '👍 Hyvä' : '👎 Huono'))),
@@ -640,8 +686,13 @@ function end(d) {
         h('p', { style: 'margin:0' }, `${top} pistettä`)),
       totalsBox(d, t, 'Lopputulos'), modeTag(d.m),
       h('div', { class: 'card allSongs' }, h('span', { class: 'tag' }, 'Kaikki biisit'),
-        d.order.map((sid, i) => { const s = d.S[sid]; return h('div', { class: 'as' },
-          h('span', { class: 's' }, `${i + 1}. ${s.a} – ${s.t}`), h('span', { class: 'o' }, `${d.name(s.owner)}${d.story ? '' : ' ' + thumb(s.good)}`)); })),
+        d.order.map((sid, i) => { const s = d.S[sid]; return h('details', { class: 'as' },
+          h('summary', {}, h('span', { class: 's' }, `${i + 1}. ${s.a} – ${s.t}`), h('span', { class: 'o' }, `${d.name(s.owner)}${d.story ? '' : ' ' + thumb(s.good)}`)),
+          h('div', { class: 'asG' }, d.ids.filter(u => u !== s.owner).map(u => {
+            const gs = d.guess(u, sid), p = points(gs, s, d.story);
+            return h('div', {}, h('span', { class: 'n' }, d.name(u)), h('span', { class: 'r' }, (gs?.p ? d.name(gs.p) : '–') + (d.story ? '' : ' ' + thumb(gs?.g))),
+              h('span', { class: 'pt p' + p }, `${p} p`));
+          }))); })),
       h('button', { class: 'ghost push', onclick: confirmLeave }, 'Poistu pelistä'),
     ];
   });
