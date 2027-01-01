@@ -207,7 +207,7 @@ $('newGame').onclick=()=>{const p=s.players;s=fresh();s.players=p;$('form').rese
 $('abort').onclick=()=>{if(!confirm('Keskeytetäänkö peli? Kaikki biisit poistetaan.'))return;const p=s.players;s=fresh();s.players=p;$('form').reset();go('setup')};
 
 render();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
 </body>
 </html>
