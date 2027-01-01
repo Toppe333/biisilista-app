@@ -209,3 +209,26 @@ html.fit .phone{flex:1 1 auto;min-height:120px;height:auto;max-height:min(52svh,
 .gb button[aria-pressed="true"]:first-child{background:var(--goodBg);border-color:var(--ok)}
 .gb button[aria-pressed="true"]:last-child{background:var(--badBg);border-color:var(--err)}
 .entry.free.good{border-left-color:var(--ok)}.entry.free.bad{border-left-color:var(--err)}
+
+/* tuplanäpäytys ei zoomaa eikä valitse tekstiä */
+*{touch-action:manipulation}
+html{-webkit-text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+/* paljastus */
+.rv{animation:rvIn .45s ease both}
+.pop2{animation-name:rvPop;animation-duration:.5s}
+@keyframes rvIn{from{opacity:0;visibility:hidden;transform:translateY(14px)}}
+@keyframes rvPop{0%{opacity:0;visibility:hidden;transform:scale(.4)}70%{transform:scale(1.12)}}
+.owner.suspense{animation:band .5s ease var(--t) both}
+@keyframes band{from{background:var(--ink);color:#fff}}
+.stage{display:grid;min-height:40px;align-items:center}
+.stage>*{grid-area:1/1}
+.mystery{display:flex;justify-content:center;gap:10px;font-size:28px;font-weight:800;animation:gone .2s ease var(--t) forwards}
+.mystery span{animation:drum .5s ease-in-out infinite alternate}
+.mystery span:nth-child(2){animation-delay:.15s}.mystery span:nth-child(3){animation-delay:.3s}
+@keyframes drum{to{transform:translateY(-8px) scale(1.15)}}
+@keyframes gone{to{opacity:0;visibility:hidden}}
+.flash{animation:flash .8s ease}
+@keyframes flash{30%{transform:scale(1.03);box-shadow:0 0 0 4px var(--tape)}}
+@media (prefers-reduced-motion:reduce){.rv,.owner.suspense,.flash{animation:none!important}.mystery{display:none}}
